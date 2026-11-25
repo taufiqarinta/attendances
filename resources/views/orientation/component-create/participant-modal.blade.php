@@ -509,7 +509,7 @@
 
                 try {
                     // Tidak pakai parameter plant lagi
-                    const url = 'https://web.kobin.co.id/api/attendance/live/api_get_users.php';
+                    const url = 'https://web.kobin.co.id/api/attendance/live/api_get_users.php?connection=' + (window.HRIS_CONNECTION || 'organik');
 
                     const response = await fetch(url);
 

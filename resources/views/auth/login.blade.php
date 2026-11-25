@@ -151,6 +151,15 @@
             </span>
         </div>
 
+        <!-- Koneksi Dropdown -->
+        <div style="margin-top: 15px;">
+            <select id="connection" name="connection" required
+                style="width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #ccc; outline: none; box-sizing: border-box; color: red;">
+                <option value="organik">Organik</option>
+                <option value="outsourcing">Outsourcing</option>
+            </select>
+        </div>
+
         <!-- Remember Me -->
         <div class="block mt-4">
             <label for="remember_me" class="inline-flex items-center">
@@ -200,13 +209,15 @@
             document.getElementById('loginButton').disabled = true;
             
             // Ambil data form
+            const connection = document.getElementById('connection').value;
             const formData = {
                 nik: document.getElementById('nik').value,
                 password: document.getElementById('password').value,
-                remember: document.getElementById('remember_me').checked ? 1 : 0
+                remember: document.getElementById('remember_me').checked ? 1 : 0,
+                connection: connection
             };
             
-            // Kirim ke API
+            // Kirim ke API (URL sama, host DB dipilih di backend)
             fetch('https://web.kobin.co.id/api/hris/auth/api_login.php', {
                 method: 'POST',
                 headers: {
@@ -225,7 +236,7 @@
                             'Content-Type': 'application/json',
                             'X-CSRF-TOKEN': '{{ csrf_token() }}'
                         },
-                        body: JSON.stringify(data.data)
+                        body: JSON.stringify(Object.assign({}, data.data, { connection: connection }))
                     });
                 } else {
                     throw new Error(data.message || 'Login gagal');

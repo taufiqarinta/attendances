@@ -61,7 +61,8 @@ class AuthenticatedSessionController extends Controller
                 'email' => $data['email'] ?? '',
                 'posisi' => $posisi,
                 'role' => $role,
-                'api_user_data' => $data
+                'api_user_data' => $data,
+                'hris_connection' => $data['connection'] ?? 'organik'
             ]);
 
             // Pastikan session langsung dipersist sebelum response JSON dikirim.

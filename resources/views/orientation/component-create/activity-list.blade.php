@@ -142,7 +142,7 @@
     
         async loadPICs() {
             try {
-                const response = await fetch('https://web.kobin.co.id/api/attendance/live/api_get_users.php');
+                const response = await fetch('https://web.kobin.co.id/api/attendance/live/api_get_users.php?connection=' + (window.HRIS_CONNECTION || 'organik'));
                 const result = await response.json();
     
                 if (result.success && result.data) {

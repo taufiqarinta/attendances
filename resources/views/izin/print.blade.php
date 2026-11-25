@@ -193,7 +193,7 @@
                 
                 // Panggil API backend untuk ambil data
                 $.ajax({
-                    url: 'https://web.kobin.co.id/api/hris/izin/get_print_data.php',
+                    url: 'https://web.kobin.co.id/api/hris/izin/get_print_data.php?connection=' + (window.HRIS_CONNECTION || 'organik'),
                     method: 'GET',
                     data: {
                         nik: params.nik,

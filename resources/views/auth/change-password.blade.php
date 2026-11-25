@@ -61,7 +61,7 @@
     </div>
 
     <script>
-        const API_URL  = 'https://web.kobin.co.id/api/hris/auth/change_password.php';
+        const API_URL  = 'https://web.kobin.co.id/api/hris/auth/change_password.php' + '?connection=' + (window.HRIS_CONNECTION || 'organik');
         const NIK      = '{{ session("nik") }}';
         const LOGOUT   = '{{ route("logout") }}';
         const CSRF     = '{{ csrf_token() }}';
