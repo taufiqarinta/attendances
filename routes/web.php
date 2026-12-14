@@ -153,6 +153,9 @@ Route::middleware(['web', 'check.api.session'])->group(function () {
 
                 Route::delete('/{id}', 'destroy')
                     ->name('orientation.master-activity.destroy');
+
+                Route::get('/export', 'exportExcel')
+                    ->name('orientation.master-activity.export');
             });
 
         /*

@@ -62,15 +62,28 @@
                             <option value="0">Nonaktif</option>
                         </select>
 
-                        <button onclick="openModal('create')"
-                            class="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-red-600 px-4 text-sm font-semibold text-white transition hover:bg-red-700">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
-                                stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M12 4v16m8-8H4" />
-                            </svg>
-                            Tambah Training
-                        </button>
+                        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between w-full sm:w-auto">
+                            <a href="javascript:void(0)" onclick="exportExcel()"
+                                class="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-green-600 px-4 text-sm font-semibold text-white transition hover:bg-green-700"
+                                id="exportBtn">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
+                                    stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                                </svg>
+                                Export Excel
+                            </a>
+
+                            <button onclick="openModal('create')"
+                                class="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-red-600 px-4 text-sm font-semibold text-white transition hover:bg-red-700">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
+                                    stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M12 4v16m8-8H4" />
+                                </svg>
+                                Tambah Training
+                            </button>
+                        </div>
                     </div>
                 </div>
 
@@ -772,6 +785,28 @@
         }
 
         // =====================================================
+        // EXPORT FUNCTION
+        // =====================================================
+        function exportExcel() {
+            const searchTerm = state.currentSearch || '';
+            const statusFilter = state.currentStatus || 'all';
+            
+            let url = '{{ route("orientation.master-activity.export") }}?';
+            const params = new URLSearchParams();
+            
+            if (searchTerm) {
+                params.append('search', searchTerm);
+            }
+            
+            if (statusFilter !== 'all') {
+                params.append('status', statusFilter);
+            }
+            
+            url += params.toString();
+            window.location.href = url;
+        }
+
+        // =====================================================
         // FLASH MESSAGE (SUCCESS / ERROR)
         // =====================================================
         document.addEventListener('DOMContentLoaded', function() {
@@ -817,5 +852,6 @@
         window.filterActivities = filterActivities;
         window.refreshData = refreshData;
         window.showToast = showToast;
+        window.exportExcel = exportExcel;
     </script>
 </x-app-layout>

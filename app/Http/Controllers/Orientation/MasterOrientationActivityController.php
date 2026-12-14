@@ -8,6 +8,8 @@ use App\Models\Orientation\MasterOrientationCategory;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Maatwebsite\Excel\Facades\Excel;
+use App\Exports\MasterOrientationActivityExport;
 
 class MasterOrientationActivityController extends Controller
 {
@@ -159,6 +161,26 @@ class MasterOrientationActivityController extends Controller
         return redirect()
             ->route('orientation.master-activity.index')
             ->with('success', 'Kegiatan berhasil dihapus!');
+    }
+
+    /**
+     * Export data to Excel
+     */
+    public function exportExcel(Request $request)
+    {
+        $request->validate([
+            'search' => 'nullable|string|max:255',
+            'status' => 'nullable|in:0,1',
+        ]);
+
+        $filters = [
+            'search' => $request->search,
+            'status' => $request->status,
+        ];
+
+        $filename = 'master_topik_training_' . date('Ymd_His') . '.xlsx';
+
+        return Excel::download(new MasterOrientationActivityExport($filters), $filename);
     }
 
     private function nextActivityCode(): string
