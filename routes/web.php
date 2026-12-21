@@ -247,15 +247,12 @@ Route::middleware(['web', 'check.api.session'])->group(function () {
     Route::get('/payslip', [PayrollController::class, 'index'])->name('payslip.index');
     Route::get('/payslip/generate', [PayrollController::class, 'generatePage'])->name('payslip.generate');
     Route::post('/payslip/generate', [PayrollController::class, 'generate'])->name('payslip.generate.store');
-    Route::get('/payslip/employees', [PayrollController::class, 'getEmployees'])->name('payslip.employees');
     Route::get('/payslip/periods', [PayrollController::class, 'getPeriods'])->name('payslip.periods');
     Route::get('/payslip/summary', [PayrollController::class, 'getSummary'])->name('payslip.summary');
     Route::delete('/payslip/period/{id}', [PayrollController::class, 'deletePeriod'])->name('payslip.period.delete');
     Route::delete('/payslip/employee/{id}', [PayrollController::class, 'deleteEmployee'])->name('payslip.employee.delete');
-    Route::post('/payslip/upload', [PayrollController::class, 'uploadSlip'])->name('payslip.upload');
-    Route::post('/payslip/slip/preview', [PayrollController::class, 'previewSlip'])->name('payslip.slip.preview')->middleware('throttle:10,1');
-    Route::delete('/payslip/slip/{id}', [PayrollController::class, 'deleteSlip'])->name('payslip.slip.delete');
-    
+    Route::post('/payslip/verify-birth', [PayrollController::class, 'verifyBirthDate'])->name('payslip.verify-birth')->middleware('throttle:10,1');
+
     Route::get('/payslip-view', [PayrollController::class, 'payslipView'])->name('payslip.view');
 });
 

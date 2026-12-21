@@ -195,10 +195,6 @@
                                     Status
                                 </th>
 
-                                <th class="px-5 py-3 text-xs font-semibold text-slate-500">
-                                    Tanggal Upload
-                                </th>
-
                                 <th class="px-5 py-3 text-right text-xs font-semibold text-slate-500">
                                     Aksi
                                 </th>
@@ -294,11 +290,11 @@
 
 
     <!-- =============================================================
-         MODAL VERIFIKASI SLIP GAJI
+         MODAL KONFIRMASI TANGGAL LAHIR
     ============================================================== -->
-    <div id="verificationModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4">
+    <div id="birthModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4">
 
-        <div class="w-full max-w-xl overflow-hidden rounded-2xl bg-white shadow-2xl">
+        <div class="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl">
 
             <!-- Modal Header -->
             <div class="flex items-center justify-between border-b border-slate-200 px-6 py-4">
@@ -310,7 +306,7 @@
                         <svg class="h-6 w-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h6l5 5v11a2 2 0 01-2 2z" />
+                                d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
 
                         </svg>
 
@@ -319,11 +315,11 @@
                     <div>
 
                         <h3 class="text-lg font-bold text-slate-900">
-                            Verifikasi Slip Gaji
+                            Konfirmasi Tanggal Lahir
                         </h3>
 
                         <p class="text-xs text-slate-500">
-                            Masukkan kode enkripsi untuk membuka slip gaji.
+                            Verifikasi untuk mengunduh slip gaji.
                         </p>
 
                     </div>
@@ -331,7 +327,7 @@
                 </div>
 
 
-                <button onclick="closeVerificationModal()"
+                <button onclick="closeBirthModal()"
                     class="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700">
 
                     <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -349,80 +345,23 @@
             <!-- Modal Body -->
             <div class="p-6">
 
-                <!-- Information -->
                 <div class="rounded-xl border border-red-100 bg-red-50/60 p-4">
 
-                    <div class="flex items-start gap-3">
+                    <p class="text-xs text-slate-500">
+                        Periode Slip Gaji
+                    </p>
 
-                        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-red-100">
-
-                            <svg class="h-5 w-5 text-red-600" fill="none" stroke="currentColor"
-                                viewBox="0 0 24 24">
-
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-
-                            </svg>
-
-                        </div>
-
-                        <div class="flex-1">
-
-                            <p class="text-xs text-slate-500">
-                                Periode Slip Gaji
-                            </p>
-
-                            <p id="verificationPeriod" class="mt-1 text-base font-bold text-slate-900">
-                                September 2026
-                            </p>
-
-
-                            <div class="mt-4 grid grid-cols-2 gap-4">
-
-                                <div>
-
-                                    <p class="text-xs text-slate-500">
-                                        Tanggal Upload
-                                    </p>
-
-                                    <p id="verificationDate" class="mt-1 text-sm font-semibold text-slate-700">
-                                        24 Sep 2026 10:30
-                                    </p>
-
-                                </div>
-
-
-                                <div>
-
-                                    <p class="text-xs text-slate-500">
-                                        Status
-                                    </p>
-
-                                    <span
-                                        class="mt-1 inline-flex items-center gap-2 rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-700">
-
-                                        <span class="h-2 w-2 rounded-full bg-green-500"></span>
-
-                                        Tersedia
-
-                                    </span>
-
-                                </div>
-
-                            </div>
-
-                        </div>
-
-                    </div>
+                    <p id="birthPeriod" class="mt-1 text-base font-bold text-slate-900">
+                        September 2026
+                    </p>
 
                 </div>
 
 
-                <!-- Encryption Code -->
                 <div class="mt-5">
 
                     <label class="mb-2 block text-sm font-semibold text-slate-700">
-                        Kode Enkripsi
+                        Tanggal Lahir
                     </label>
 
                     <div class="relative">
@@ -433,38 +372,21 @@
                                 viewBox="0 0 24 24">
 
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v2h8z" />
+                                    d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
 
                             </svg>
 
                         </div>
 
 
-                        <input id="encryptionCode" type="password" autocomplete="off"
-                            placeholder="Masukkan kode enkripsi..."
-                            class="h-12 w-full rounded-xl border border-slate-200 bg-white pl-11 pr-12 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-red-400 focus:ring-2 focus:ring-red-100">
-
-
-                        <button type="button" onclick="togglePassword()"
-                            class="absolute right-0 top-0 flex h-12 w-12 items-center justify-center text-slate-400 hover:text-slate-700">
-
-                            <svg id="eyeIcon" class="h-5 w-5" fill="none" stroke="currentColor"
-                                viewBox="0 0 24 24">
-
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M2.458 12C3.732 7.943 7.523 5 12 5c4.477 0 8.268 2.943 9.542 7-1.274 4.057-5.065 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-
-                            </svg>
-
-                        </button>
+                        <input id="birthDateInput" type="text" autocomplete="off" maxlength="8"
+                            placeholder="ddmmyyyy (contoh: 14121998)"
+                            class="h-12 w-full rounded-xl border border-slate-200 bg-white pl-11 pr-4 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-red-400 focus:ring-2 focus:ring-red-100">
 
                     </div>
 
                     <p class="mt-2 text-xs text-slate-400">
-                        Kode ini diberikan oleh admin untuk membuka file slip gaji.
+                        Masukkan tanggal lahir Anda (ddmmyyyy). Akan dicocokkan dengan data biodata Anda.
                     </p>
 
                 </div>
@@ -475,7 +397,7 @@
             <!-- Modal Footer -->
             <div class="flex justify-end gap-3 border-t border-slate-200 px-6 py-4">
 
-                <button onclick="closeVerificationModal()" type="button"
+                <button onclick="closeBirthModal()" type="button"
                     class="rounded-lg border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">
 
                     Batal
@@ -483,254 +405,19 @@
                 </button>
 
 
-                <button onclick="verifySlip()" type="button"
+                <button onclick="confirmDownload()" type="button"
                     class="inline-flex items-center gap-2 rounded-lg bg-red-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700">
-
-                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M2.458 12C3.732 7.943 7.523 5 12 5c4.477 0 8.268 2.943 9.542 7-1.274 4.057-5.065 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-
-                    </svg>
-
-                    Buka Slip
-
-                </button>
-
-            </div>
-
-        </div>
-
-    </div>
-
-
-    <!-- =============================================================
-         MODAL VIEW SLIP
-    ============================================================== -->
-    <div id="viewSlipModal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-slate-900/70 p-4">
-
-        <div class="flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
-
-            <!-- Header -->
-            <div class="flex shrink-0 items-center justify-between border-b border-slate-200 px-5 py-4">
-
-                <div class="flex items-center gap-3">
-
-                    <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-red-50">
-
-                        <svg class="h-6 w-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h6l5 5v11a2 2 0 01-2 2z" />
-
-                        </svg>
-
-                    </div>
-
-                    <div>
-
-                        <h3 id="viewTitle" class="text-lg font-bold text-slate-900">
-                            Slip Gaji - September 2026
-                        </h3>
-
-                        <p class="text-xs text-slate-500">
-                            Berikut adalah slip gaji Anda untuk periode yang dipilih.
-                        </p>
-
-                    </div>
-
-                </div>
-
-
-                <button onclick="closeViewModal()"
-                    class="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700">
-
-                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M6 18L18 6M6 6l12 12" />
-
-                    </svg>
-
-                </button>
-
-            </div>
-
-
-            <!-- Info -->
-            <div class="shrink-0 px-5 pt-4">
-
-                <div class="grid grid-cols-1 gap-3 rounded-xl border border-red-100 bg-red-50/50 p-3 sm:grid-cols-3">
-
-                    <div class="flex items-center gap-3">
-
-                        <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-red-100">
-
-                            <svg class="h-5 w-5 text-red-600" fill="none" stroke="currentColor"
-                                viewBox="0 0 24 24">
-
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-
-                            </svg>
-
-                        </div>
-
-                        <div>
-
-                            <p class="text-[11px] text-slate-500">
-                                Periode
-                            </p>
-
-                            <p id="viewPeriod" class="text-sm font-bold text-slate-900">
-                                September 2026
-                            </p>
-
-                        </div>
-
-                    </div>
-
-
-                    <div class="flex items-center gap-3">
-
-                        <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-red-100">
-
-                            <svg class="h-5 w-5 text-red-600" fill="none" stroke="currentColor"
-                                viewBox="0 0 24 24">
-
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M12 8v4l3 2m6-2a9 9 0 11-18 0 9 9 0 0118 0z" />
-
-                            </svg>
-
-                        </div>
-
-                        <div>
-
-                            <p class="text-[11px] text-slate-500">
-                                Tanggal Upload
-                            </p>
-
-                            <p id="viewDate" class="text-sm font-bold text-slate-900">
-                                24 Sep 2026 10:30
-                            </p>
-
-                        </div>
-
-                    </div>
-
-
-                    <div class="flex items-center gap-3">
-
-                        <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-green-100">
-
-                            <span class="h-2.5 w-2.5 rounded-full bg-green-500"></span>
-
-                        </div>
-
-                        <div>
-
-                            <p class="text-[11px] text-slate-500">
-                                Status
-                            </p>
-
-                            <span class="text-sm font-semibold text-green-600">
-                                Tersedia
-                            </span>
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-
-            <!-- PDF Preview -->
-            <div class="min-h-0 flex-1 px-5 py-4">
-
-                <div class="flex h-[min(58vh,560px)] flex-col overflow-hidden rounded-xl border border-slate-200">
-
-                    <!-- Toolbar -->
-                    <div class="flex h-11 shrink-0 items-center justify-between bg-slate-800 px-4 text-white">
-
-                        <div class="flex items-center gap-3">
-
-                            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M4 6h16M4 12h16M4 18h16" />
-
-                            </svg>
-
-                            <span id="userPdfName" class="max-w-[240px] truncate text-xs">
-                                slip-gaji.pdf
-                            </span>
-
-                        </div>
-
-
-                        <button type="button" onclick="downloadUserSlip()"
-                            class="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-red-500">
-
-                            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M12 4v12m0 0l-4-4m4 4l4-4" />
-
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M5 20h14" />
-
-                            </svg>
-
-                            Download
-
-                        </button>
-
-                    </div>
-
-
-                    <!-- PDF -->
-                    <div class="min-h-0 flex-1 bg-slate-700">
-
-                        <iframe id="userPdfFrame" title="Preview Slip Gaji" class="h-full w-full border-0"></iframe>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-
-            <!-- Footer -->
-            <div class="flex shrink-0 justify-end gap-3 border-t border-slate-200 px-5 py-3">
-
-                <button onclick="closeViewModal()" type="button"
-                    class="rounded-lg border border-slate-200 bg-white px-5 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">
-
-                    Tutup
-
-                </button>
-
-
-                <button onclick="downloadUserSlip()" type="button"
-                    class="inline-flex items-center gap-2 rounded-lg bg-red-600 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700">
 
                     <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M12 4v12m0 0l-4-4m4 4l4-4" />
 
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M5 20h14" />
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 20h14" />
 
                     </svg>
 
-                    Download Slip
+                    Download
 
                 </button>
 
@@ -746,12 +433,12 @@
     ============================================================== -->
     <script>
         /*
-                |--------------------------------------------------------------------------
-                | DATA SLIP GAJI
-                |--------------------------------------------------------------------------
-                | Untuk sementara menggunakan data UI.
-                | Nantinya bagian ini bisa diganti dengan data dari Laravel.
-                */
+                    |--------------------------------------------------------------------------
+                    | DATA SLIP GAJI
+                    |--------------------------------------------------------------------------
+                    | Untuk sementara menggunakan data UI.
+                    | Nantinya bagian ini bisa diganti dengan data dari Laravel.
+                    */
 
         const salaryData = @json($salaryData);
 
@@ -768,11 +455,7 @@
 
         let filteredData = [...salaryData];
 
-        let selectedSlip = null;
-
-        let userPdfUrl = null;
-
-        let userPdfName = "slip-gaji.pdf";
+        let selectedEmployeeId = null;
 
 
         /*
@@ -812,17 +495,15 @@
 
                 const number = start + index + 1;
 
-                const isAvailable = item.status === "available";
+                const badge =
+                    '<span class="inline-flex items-center gap-2 rounded-md bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-600"><span class="h-2 w-2 rounded-full bg-green-500"></span>Tersedia</span>';
 
-                const badge = isAvailable
-                    ? '<span class="inline-flex items-center gap-2 rounded-md bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-600"><span class="h-2 w-2 rounded-full bg-green-500"></span>Tersedia</span>'
-                    : '<span class="inline-flex items-center gap-2 rounded-md bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-500"><span class="h-2 w-2 rounded-full bg-slate-400"></span>Belum Tersedia</span>';
+                const downloadSvg =
+                    '<svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v12m0 0l-4-4m4 4l4-4"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 20h14"/></svg>';
 
-                const eyeSvg = '<svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.477 0 8.268 2.943 9.542 7-1.274 4.057-5.065 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>';
-
-                const actionBtn = isAvailable
-                    ? '<button onclick="openVerificationModal(' + item.id + ')" class="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-red-700">' + eyeSvg + 'Lihat Slip</button>'
-                    : '<button type="button" disabled class="inline-flex cursor-not-allowed items-center gap-2 rounded-lg bg-slate-200 px-4 py-2 text-xs font-semibold text-slate-400">' + eyeSvg + 'Lihat Slip</button>';
+                const actionBtn = '<button onclick="openBirthModal(' + item.employee_id +
+                    ')" class="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-red-700">' +
+                    downloadSvg + 'Download</button>';
 
 
                 const row = document.createElement("tr");
@@ -846,10 +527,6 @@
 
                     <td class="px-5 py-3">
                         ${badge}
-                    </td>
-
-                    <td class="px-5 py-3 text-sm text-slate-500">
-                        ${item.uploadDate}
                     </td>
 
                     <td class="px-5 py-3 text-right">
@@ -1030,35 +707,21 @@
 
         /*
         |--------------------------------------------------------------------------
-        | OPEN VERIFICATION MODAL
+        | OPEN BIRTH MODAL
         |--------------------------------------------------------------------------
         */
 
-        function openVerificationModal(id) {
+        function openBirthModal(employeeId) {
 
-            selectedSlip = salaryData.find(
-                item => item.id === id
-            );
+            selectedEmployeeId = employeeId;
 
+            const match = salaryData.find(item => item.employee_id === employeeId);
 
-            if (!selectedSlip) return;
+            document.getElementById("birthPeriod").textContent = match ? match.period : "-";
 
+            document.getElementById("birthDateInput").value = "";
 
-            document.getElementById("verificationPeriod").textContent =
-                selectedSlip.period;
-
-
-            document.getElementById("verificationDate").textContent =
-                selectedSlip.uploadDate;
-
-
-            document.getElementById("encryptionCode").value = "";
-
-
-            const modal = document.getElementById(
-                "verificationModal"
-            );
-
+            const modal = document.getElementById("birthModal");
 
             modal.classList.remove("hidden");
 
@@ -1067,9 +730,7 @@
 
             setTimeout(() => {
 
-                document.getElementById(
-                    "encryptionCode"
-                ).focus();
+                document.getElementById("birthDateInput").focus();
 
             }, 100);
 
@@ -1078,272 +739,116 @@
 
         /*
         |--------------------------------------------------------------------------
-        | CLOSE VERIFICATION MODAL
+        | CLOSE BIRTH MODAL
         |--------------------------------------------------------------------------
         */
 
-        function closeVerificationModal() {
+        function closeBirthModal() {
 
-            const modal = document.getElementById(
-                "verificationModal"
-            );
-
+            const modal = document.getElementById("birthModal");
 
             modal.classList.add("hidden");
 
             modal.classList.remove("flex");
 
-            document.getElementById("encryptionCode").value = "";
+            document.getElementById("birthDateInput").value = "";
+
+            selectedEmployeeId = null;
 
         }
 
 
         /*
         |--------------------------------------------------------------------------
-        | TOGGLE PASSWORD
+        | CONFIRM DOWNLOAD
         |--------------------------------------------------------------------------
         */
 
-        function togglePassword() {
+        function confirmDownload() {
 
-            const input =
-                document.getElementById("encryptionCode");
+            const birth = document.getElementById("birthDateInput").value.trim();
 
-
-            input.type =
-                input.type === "password" ?
-                "text" :
-                "password";
-
-        }
-
-
-        /*
-        |--------------------------------------------------------------------------
-        | VERIFY SLIP
-        |--------------------------------------------------------------------------
-        */
-
-        function verifySlip() {
-
-            const code =
-                document.getElementById(
-                    "encryptionCode"
-                ).value.trim();
-
-
-            if (!code) {
+            if (!birth) {
 
                 Swal.fire({
-
                     icon: "warning",
-
-                    title: "Kode Enkripsi Diperlukan",
-
-                    text: "Silakan masukkan kode enkripsi untuk membuka slip gaji.",
-
+                    title: "Tanggal Lahir Diperlukan",
+                    text: "Silakan masukkan tanggal lahir Anda (ddmmyyyy).",
                     confirmButtonColor: "#dc2626",
-
                     confirmButtonText: "Mengerti"
-
                 });
 
                 return;
-
             }
 
+            if (!/^\d{8}$/.test(birth)) {
 
-            if (!selectedSlip || !selectedSlip.id) {
+                Swal.fire({
+                    icon: "warning",
+                    title: "Format Tidak Valid",
+                    text: "Format tanggal lahir harus ddmmyyyy (8 digit). Contoh: 14112000.",
+                    confirmButtonColor: "#dc2626"
+                });
 
                 return;
-
             }
+
+            if (!selectedEmployeeId) return;
 
 
             Swal.fire({
-
-                title: "Membuka slip...",
-
+                title: "Memverifikasi...",
                 allowOutsideClick: false,
-
                 didOpen: () => {
-
                     Swal.showLoading();
-
                 }
-
             });
 
 
-            fetch("{{ route('payslip.slip.preview') }}", {
-
-                method: "POST",
-
-                headers: {
-                    "Content-Type": "application/json",
-                    "X-CSRF-TOKEN": document.querySelector('meta[name="csrf-token"]').content,
-                    "Accept": "application/json"
-                },
-
-                body: JSON.stringify({
-                    slip_id: selectedSlip.id,
-                    encryption_code: code
+            fetch("{{ route('payslip.verify-birth') }}", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-CSRF-TOKEN": document.querySelector('meta[name="csrf-token"]').content,
+                        "Accept": "application/json"
+                    },
+                    body: JSON.stringify({
+                        employee_id: selectedEmployeeId,
+                        birth_date: birth,
+                        connection: window.HRIS_CONNECTION || "organik"
+                    })
                 })
+                .then(response => response.json())
+                .then(data => {
 
-            })
-            .then(response => response.json())
-            .then(data => {
+                    if (!data.success) {
 
-                if (!data.success) {
+                        Swal.fire({
+                            icon: "error",
+                            title: "Verifikasi Gagal",
+                            text: data.message || "Tanggal lahir tidak sesuai.",
+                            confirmButtonColor: "#dc2626"
+                        });
+
+                        return;
+                    }
+
+                    Swal.close();
+                    closeBirthModal();
+
+                    window.open(data.url, "_blank");
+
+                })
+                .catch(() => {
 
                     Swal.fire({
-
                         icon: "error",
-
-                        title: "Gagal Membuka",
-
-                        text: data.message || "Kode enkripsi salah. Silakan coba lagi.",
-
+                        title: "Terjadi Kesalahan",
+                        text: "Tidak dapat terhubung ke server.",
                         confirmButtonColor: "#dc2626"
-
                     });
 
-                    return;
-
-                }
-
-
-                const bytes = Uint8Array.from(atob(data.pdf_base64), c => c.charCodeAt(0));
-
-                if (userPdfUrl) URL.revokeObjectURL(userPdfUrl);
-
-                userPdfUrl = URL.createObjectURL(
-                    new Blob([bytes], { type: data.mime_type || "application/pdf" })
-                );
-
-                userPdfName = data.file_name || "slip-gaji.pdf";
-
-                Swal.close();
-
-                closeVerificationModal();
-
-                openViewModal();
-
-            })
-            .catch(() => {
-
-                Swal.fire({
-
-                    icon: "error",
-
-                    title: "Terjadi Kesalahan",
-
-                    text: "Tidak dapat terhubung ke server.",
-
-                    confirmButtonColor: "#dc2626"
-
                 });
-
-            });
-
-        }
-
-
-        /*
-        |--------------------------------------------------------------------------
-        | OPEN VIEW MODAL
-        |--------------------------------------------------------------------------
-        */
-
-        function openViewModal() {
-
-            if (!selectedSlip) return;
-
-
-            document.getElementById("viewTitle").textContent =
-                `Slip Gaji - ${selectedSlip.period}`;
-
-
-            document.getElementById("viewPeriod").textContent =
-                selectedSlip.period;
-
-
-            document.getElementById("viewDate").textContent =
-                selectedSlip.uploadDate;
-
-
-            document.getElementById("userPdfName").textContent =
-                userPdfName;
-
-
-            document.getElementById("userPdfFrame").src =
-                userPdfUrl;
-
-
-            const modal =
-                document.getElementById("viewSlipModal");
-
-
-            modal.classList.remove("hidden");
-
-            modal.classList.add("flex");
-
-        }
-
-
-        /*
-        |--------------------------------------------------------------------------
-        | CLOSE VIEW MODAL
-        |--------------------------------------------------------------------------
-        */
-
-        function closeViewModal() {
-
-            const modal =
-                document.getElementById("viewSlipModal");
-
-
-            modal.classList.add("hidden");
-
-            modal.classList.remove("flex");
-
-
-            document.getElementById("userPdfFrame").src = "";
-
-
-            if (userPdfUrl) {
-
-                URL.revokeObjectURL(userPdfUrl);
-
-                userPdfUrl = null;
-
-            }
-
-        }
-
-
-        /*
-        |--------------------------------------------------------------------------
-        | DOWNLOAD SLIP
-        |--------------------------------------------------------------------------
-        */
-
-        function downloadUserSlip() {
-
-            if (!userPdfUrl) return;
-
-
-            const a = document.createElement("a");
-
-            a.href = userPdfUrl;
-
-            a.download = userPdfName;
-
-            document.body.appendChild(a);
-
-            a.click();
-
-            a.remove();
 
         }
 
@@ -1354,31 +859,13 @@
         |--------------------------------------------------------------------------
         */
 
-        document.getElementById(
-            "verificationModal"
-        ).addEventListener(
+        document.getElementById("birthModal").addEventListener(
             "click",
             function(event) {
 
                 if (event.target === this) {
 
-                    closeVerificationModal();
-
-                }
-
-            }
-        );
-
-
-        document.getElementById(
-            "viewSlipModal"
-        ).addEventListener(
-            "click",
-            function(event) {
-
-                if (event.target === this) {
-
-                    closeViewModal();
+                    closeBirthModal();
 
                 }
 
@@ -1398,29 +885,11 @@
 
                 if (event.key !== "Escape") return;
 
+                const modal = document.getElementById("birthModal");
 
-                const verification =
-                    document.getElementById(
-                        "verificationModal"
-                    );
+                if (!modal.classList.contains("hidden")) {
 
-
-                const viewer =
-                    document.getElementById(
-                        "viewSlipModal"
-                    );
-
-
-                if (!verification.classList.contains("hidden")) {
-
-                    closeVerificationModal();
-
-                }
-
-
-                if (!viewer.classList.contains("hidden")) {
-
-                    closeViewModal();
+                    closeBirthModal();
 
                 }
 
