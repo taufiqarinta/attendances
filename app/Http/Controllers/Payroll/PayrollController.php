@@ -287,29 +287,51 @@ class PayrollController extends Controller
     }
 
     /**
+     * Halaman "Slip Gaji" (menu user): download slip berdasarkan pilihan bulan & tahun.
+     * Tidak bergantung pada periode yang di-generate admin.
+     */
+    public function slipGajiView(Request $request)
+    {
+        $nik = session('nik');
+
+        // Ambil comp/plant dari row mana pun milik user (fallback 0001)
+        $emp = PayrollPeriodEmployee::where('nik', $nik)->first();
+
+        $comp  = (string) ($emp->comp ?: '0001');
+        $plant = (string) ($emp->plant ?: '0001');
+
+        // Daftar tahun dari 2020 sampai tahun berjalan
+        $currentYear = (int) date('Y');
+        $years = range(2020, $currentYear);
+
+        $bulan = [
+            1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
+            5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
+            9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
+        ];
+
+        return view('payslip.slip-gaji.index', compact('years', 'comp', 'plant', 'bulan'));
+    }
+
+    /**
      * Validasi tanggal lahir yang diketik user terhadap API biodata.
      */
     public function verifyBirthDate(Request $request)
     {
         $request->validate([
-            'employee_id' => 'required|integer',
+            'month' => 'required|integer|between:1,12',
+            'year' => 'required|integer',
             'birth_date' => 'required|string',
             'connection' => 'nullable|string',
         ]);
 
         $nik = session('nik');
 
-        $emp = PayrollPeriodEmployee::with('period')
-            ->where('id', $request->employee_id)
-            ->where('nik', $nik)
-            ->first();
+        // Ambil comp/plant dari row mana pun milik user (fallback 0001)
+        $emp = PayrollPeriodEmployee::where('nik', $nik)->first();
 
-        if (!$emp) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Data karyawan tidak ditemukan.',
-            ], 404);
-        }
+        $comp  = (string) ($emp->comp ?: '0001');
+        $plant = (string) ($emp->plant ?: '0001');
 
         $actualBirth = ApiHelper::getBirthDate($nik);
         $typed = ApiHelper::normalizeBirthDate($request->birth_date);
@@ -328,12 +350,7 @@ class PayrollController extends Controller
             ], 422);
         }
 
-        $validFrom = $emp->period
-            ? sprintf('%04d%02d', $emp->period->period_year, $emp->period->period_month)
-            : '';
-
-        $comp  = (string) ($emp->comp ?: '0001');
-        $plant = (string) ($emp->plant ?: '0001');
+        $validFrom = sprintf('%04d%02d', (int) $request->year, (int) $request->month);
 
         $connection = $request->connection ?: 'organik';
 

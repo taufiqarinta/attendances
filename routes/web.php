@@ -254,6 +254,9 @@ Route::middleware(['web', 'check.api.session'])->group(function () {
     Route::post('/payslip/verify-birth', [PayrollController::class, 'verifyBirthDate'])->name('payslip.verify-birth')->middleware('throttle:10,1');
 
     Route::get('/payslip-view', [PayrollController::class, 'payslipView'])->name('payslip.view');
+
+    // Slip Gaji (menu user): download slip berdasarkan filter periode
+    Route::get('/slip-gaji', [PayrollController::class, 'slipGajiView'])->name('slip-gaji.view');
 });
 
 Route::fallback(function () {
