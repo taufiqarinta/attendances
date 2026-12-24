@@ -137,6 +137,8 @@ $connMysql->close();
  * Mengabaikan informational messages dari spTMCreatePersonnelv2
  */
 function updateApproval($connSqlServer, $bawahan, $atasan, $startdate, $enddate, $periode, $isapprove, $reason = '', $tipe = '') {
+    global $connMysql;
+
     $sql = "
         SET NOCOUNT ON;
         SET ANSI_WARNINGS OFF;
@@ -178,8 +180,8 @@ function updateApproval($connSqlServer, $bawahan, $atasan, $startdate, $enddate,
                     END
                     IF @isapprove = 0
                     BEGIN
-                        UPDATE PAAbsences SET status = 0, reason_cancel = @reason, Approval = 1, 
-                            ApprovalBy = @atasan, ApprovalDate = GETDATE() 
+                        UPDATE PAAbsences SET status = 0, reason_cancel = @reason, Approval = 0, 
+                            ApprovalBy = NULL, ApprovalDate = NULL 
                         WHERE PersonnelNo = @bawahan AND ValidFrom = @startdate AND EndDate = @enddate
                     END
                 END
@@ -197,8 +199,8 @@ function updateApproval($connSqlServer, $bawahan, $atasan, $startdate, $enddate,
                     END
                     IF @isapprove = 0
                     BEGIN
-                        UPDATE PAAbsences SET status = 0, reason_cancel = @reason, Approval2 = 1, 
-                            Approval2By = @atasan, Approval2Date = GETDATE() 
+                        UPDATE PAAbsences SET status = 0, reason_cancel = @reason, Approval2 = 0, 
+                            Approval2By = NULL, Approval2Date = NULL 
                         WHERE PersonnelNo = @bawahan AND ValidFrom = @startdate AND EndDate = @enddate
                     END
                 END
@@ -219,8 +221,8 @@ function updateApproval($connSqlServer, $bawahan, $atasan, $startdate, $enddate,
                     END
                     IF @isapprove = 0
                     BEGIN
-                        UPDATE PAAbsences SET status = 0, reason_cancel = @reason, Approval = 1, 
-                            ApprovalBy = @atasan, ApprovalDate = GETDATE() 
+                        UPDATE PAAbsences SET status = 0, reason_cancel = @reason, Approval = 0, 
+                            ApprovalBy = NULL, ApprovalDate = NULL 
                         WHERE PersonnelNo = @bawahan AND ValidFrom = @startdate AND EndDate = @enddate
                     END
                 END
@@ -238,8 +240,8 @@ function updateApproval($connSqlServer, $bawahan, $atasan, $startdate, $enddate,
                     END
                     IF @isapprove = 0
                     BEGIN
-                        UPDATE PAAbsences SET status = 0, reason_cancel = @reason, Approval2 = 1, 
-                            Approval2By = @atasan, Approval2Date = GETDATE() 
+                        UPDATE PAAbsences SET status = 0, reason_cancel = @reason, Approval2 = 0, 
+                            Approval2By = NULL, Approval2Date = NULL 
                         WHERE PersonnelNo = @bawahan AND ValidFrom = @startdate AND EndDate = @enddate
                     END
                 END
@@ -262,9 +264,9 @@ function updateApproval($connSqlServer, $bawahan, $atasan, $startdate, $enddate,
                     END
                     IF @isapprove = 0
                     BEGIN
-                        UPDATE PAAbsences SET status = 0, reason_cancel = @reason, Approval = 1, 
-                            ApprovalBy = @atasan, ApprovalDate = GETDATE(),
-                            Approval2 = 1, Approval2By = @atasan, Approval2Date = GETDATE() 
+                        UPDATE PAAbsences SET status = 0, reason_cancel = @reason, Approval = 0, 
+                            ApprovalBy = NULL, ApprovalDate = NULL,
+                            Approval2 = 0, Approval2By = NULL, Approval2Date = NULL 
                         WHERE PersonnelNo = @bawahan AND ValidFrom = @startdate AND EndDate = @enddate
                     END
                 END
@@ -293,8 +295,8 @@ function updateApproval($connSqlServer, $bawahan, $atasan, $startdate, $enddate,
                 END
                 IF @isapprove = 0
                 BEGIN
-                    UPDATE PAAttendances SET status = 0, reason_cancel = @reason, Approval = 1, 
-                        ApprovalBy = @atasan, ApprovalDate = GETDATE() 
+                    UPDATE PAAttendances SET status = 0, reason_cancel = @reason, Approval = 0, 
+                        ApprovalBy = NULL, ApprovalDate = NULL 
                     WHERE PersonnelNo = @bawahan AND ValidFrom = @startdate AND EndDate = @enddate
                 END
             END
@@ -352,8 +354,82 @@ function updateApproval($connSqlServer, $bawahan, $atasan, $startdate, $enddate,
         return implode("; ", $realErrors);
     }
 
+    // Sinkronisasi status transaksi carryover (MySQL) setelah approval berhasil
+    if ((int)$tipe === 1300) {
+        $carryStatus = getCarryoverStatus($connSqlServer, $bawahan, $startdate, $enddate);
+        if ($carryStatus !== null) {
+            updateCarryoverStatus($connMysql, $bawahan, $startdate, $enddate, $carryStatus, $reason);
+        }
+    }
+
     return true;
 }
+/**
+ * Konversi tanggal dd/mm/yyyy atau Y-m-d jadi YYYY-MM-DD
+ */
+function convertDateToSql($date) {
+    if (!$date) return '';
+    $parts = explode('/', trim($date));
+    if (count($parts) == 3) {
+        return $parts[2] . '-' . $parts[1] . '-' . $parts[0];
+    }
+    return date('Y-m-d', strtotime($date));
+}
+
+/**
+ * Ambil status carryover dari state aktual PAAbsences (SQL Server).
+ * - status=0 (reject)                  -> -1
+ * - Approval=1 dan Approval2=1 (approve penuh) -> 1
+ * - selain itu (masih pending apv2)   -> null (jangan ubah)
+ */
+function getCarryoverStatus($connSqlServer, $nik, $startdate, $enddate) {
+    $sql = "
+        SELECT status, Approval, Approval2 FROM PAAbsences WITH(NOLOCK)
+        WHERE PersonnelNo = ? AND ValidFrom = ? AND EndDate = ?
+    ";
+    $stmt = sqlsrv_query($connSqlServer, $sql, array($nik, $startdate, $enddate));
+    if (!$stmt) return null;
+
+    $row = sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC);
+    sqlsrv_free_stmt($stmt);
+
+    if (!$row) return null;
+
+    $status    = $row['status'];
+    $approval  = $row['Approval'];
+    $approval2 = $row['Approval2'];
+
+    if ((int)$status === 0) return -1;
+    if ((int)$approval === 1 && (int)$approval2 === 1) return 1;
+    return null;
+}
+
+/**
+ * Update status transaksi carryover di MySQL setelah approve/reject.
+ * $status: 1 (approve penuh), -1 (reject), null (jangan panggil)
+ */
+function updateCarryoverStatus($connMysql, $nik, $startdate, $enddate, $status, $reason = '') {
+    if (!$connMysql) return false;
+
+    $tglMulai   = convertDateToSql($startdate);
+    $tglSelesai = convertDateToSql($enddate);
+    $status      = (int)$status;
+
+    $sql = "
+        UPDATE cuti_carryover_transaksi
+        SET status = ?, alasan_ditolak = ?
+        WHERE nik = ? AND tgl_mulai = ? AND tgl_selesai = ? AND status = 0
+        ORDER BY id DESC LIMIT 1
+    ";
+    $stmt = $connMysql->prepare($sql);
+    if (!$stmt) return false;
+    $stmt->bind_param('issss', $status, $reason, $nik, $tglMulai, $tglSelesai);
+    $ok = $stmt->execute();
+    $stmt->close();
+
+    return $ok;
+}
+
 /**
  * Function to get periode now from SQL Server
  */

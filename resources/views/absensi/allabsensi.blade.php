@@ -233,6 +233,11 @@
 
     // ===== RENDER TABLE + INIT DATATABLE =====
     function renderTable(data) {
+        // Destroy instance lama SEBELUM mengubah DOM, agar DataTables tidak me-restore baris lama
+        if ($.fn.DataTable.isDataTable('#tblallabsensi')) {
+            $('#tblallabsensi').DataTable().destroy();
+        }
+
         if (!data || data.length === 0) {
             tableBody.innerHTML = '';
         } else {
@@ -306,31 +311,26 @@
             tableBody.innerHTML = html;
         }
 
-        // Init / re-init DataTable
-        setTimeout(() => {
-            if ($.fn.DataTable.isDataTable('#tblallabsensi')) {
-                $('#tblallabsensi').DataTable().destroy();
-            }
-            $('#tblallabsensi').DataTable({
-                order: [[2, 'desc']], // Sort by Tanggal & Jam descending
-                pageLength: 25,
-                language: {
-                    emptyTable: "Tidak ada data ditemukan",
-                    zeroRecords: "Tidak ada data yang cocok",
-                    search: "Cari:",
-                    lengthMenu: "Show _MENU_ entries",
-                    info: "Menampilkan _START_ - _END_ dari _TOTAL_ data",
-                    infoEmpty: "Tidak ada data",
-                    infoFiltered: "(disaring dari _MAX_ total data)",
-                    paginate: {
-                        first: "Awal",
-                        last: "Akhir",
-                        next: "Selanjutnya",
-                        previous: "Sebelumnya"
-                    }
+        // Init DataTable (destroy sudah dilakukan sebelum DOM ditulis)
+        $('#tblallabsensi').DataTable({
+            order: [[2, 'desc']], // Sort by Tanggal & Jam descending
+            pageLength: 25,
+            language: {
+                emptyTable: "Tidak ada data ditemukan",
+                zeroRecords: "Tidak ada data yang cocok",
+                search: "Cari:",
+                lengthMenu: "Show _MENU_ entries",
+                info: "Menampilkan _START_ - _END_ dari _TOTAL_ data",
+                infoEmpty: "Tidak ada data",
+                infoFiltered: "(disaring dari _MAX_ total data)",
+                paginate: {
+                    first: "Awal",
+                    last: "Akhir",
+                    next: "Selanjutnya",
+                    previous: "Sebelumnya"
                 }
-            });
-        }, 100);
+            }
+        });
     }
 
     // ===== VERIFY =====

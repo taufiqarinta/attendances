@@ -16,7 +16,18 @@ $input = $input ?? (json_decode(file_get_contents('php://input'), true) ?: []);
 $connection = $_GET['connection'] ?? ($input['connection'] ?? ($_POST['connection'] ?? 'organik'));
 $connection = (strtolower(trim((string)$connection)) === 'outsourcing') ? 'outsourcing' : 'organik';
 
-
+$serverMap = [
+    'organik' => [
+        'host' => '192.168.80.236',
+        'user' => 'sa',
+        'pass' => 'aaBB0123',
+    ],
+    'outsourcing' => [
+        'host' => '192.168.80.237',
+        'user' => 'maulana',
+        'pass' => 'aaBB0123',
+    ],
+];
 $cfg = $serverMap[$connection];
 $serverName = $cfg['host'];
 // $serverName = "192.168.80.236"; // TESTING
@@ -42,6 +53,11 @@ if (!$connSqlServer) {
 }
 
 // ===== KONEKSI KE MYSQL (hris_kobin) =====
+$host = "srv107.niagahoster.com";
+$username = "u1731473_taufiq";
+$password = "@Taufiq123";
+$database = "u1731473_hris_kobin_stg";
+
 $connMysql = new mysqli($host, $username, $password, $database);
 
 if ($connMysql->connect_error) {
@@ -66,13 +82,13 @@ switch ($endpoint) {
         handleAbsence($connSqlServer, $connMysql);
         break;
     case 'absences-data':
-        handleGetAbsencesData($connSqlServer);
+        handleGetAbsencesData($connSqlServer, $connMysql);
         break;
     case 'absences-type':
         handleGetAbsencesType($connSqlServer);
         break;
     case 'tipe-dispen':
-        handleGetTipeDispen($connSqlServer);
+        handleGetTipeDispen($connSqlServer, $connMysql);
         break;
     case 'sisa-cuti':
         handleGetSisaCuti($connSqlServer);
@@ -85,6 +101,9 @@ switch ($endpoint) {
         break;
     case 'attendance-data':
         handleGetAttendanceData($connSqlServer);
+        break;
+    case 'carryover-transaksi':
+        handleCarryoverTransaksi($connSqlServer, $connMysql);
         break;
     default:
         echo json_encode([
@@ -125,13 +144,16 @@ function handleAbsence($connSqlServer, $connMysql) {
     }
     
     // Ambil data absences
-    $absencesData = getAbsencesData($connSqlServer, $nik);
+    $absencesData = getAbsencesData($connSqlServer, $nik, false, $connMysql);
     
     // Ambil tipe absences
     $tipeAbsen = getAbsencesType($connSqlServer);
     
     // Ambil tipe dispen
     $tipeDispen = getTipeDispen($connSqlServer);
+
+    // Tambah dispen carryover dari MySQL (sisa cuti tahun kemarin)
+    $tipeDispen = array_merge($tipeDispen, getCarryoverDispen($connMysql, $nik));
     
     // Ambil sisa cuti
     $sisaCuti = getSisaCuti($connSqlServer, $nik, $tahun, $plant);
@@ -196,7 +218,7 @@ function handleAbsence($connSqlServer, $connMysql) {
 /**
  * Handle get absences data
  */
-function handleGetAbsencesData($connSqlServer) {
+function handleGetAbsencesData($connSqlServer, $connMysql = null) {
     $nik = isset($_GET['nik']) ? $_GET['nik'] : null;
     $start_date = isset($_GET['start_date']) ? $_GET['start_date'] : null;
     $end_date = isset($_GET['end_date']) ? $_GET['end_date'] : null;
@@ -217,7 +239,7 @@ function handleGetAbsencesData($connSqlServer) {
         ];
     }
     
-    $data = getAbsencesData($connSqlServer, $nik, $tanggal);
+    $data = getAbsencesData($connSqlServer, $nik, $tanggal, $connMysql);
     
     echo json_encode([
         "success" => true,
@@ -244,13 +266,17 @@ function handleGetAbsencesType($connSqlServer) {
 /**
  * Handle get tipe dispen by id
  */
-function handleGetTipeDispen($connSqlServer) {
+function handleGetTipeDispen($connSqlServer, $connMysql) {
     $id = isset($_GET['id']) ? $_GET['id'] : null;
-    
+
     if ($id) {
         $data = getTipeDispenById($connSqlServer, $id);
     } else {
+        $nik = isset($_GET['nik']) ? $_GET['nik'] : null;
         $data = getTipeDispen($connSqlServer);
+        if ($nik) {
+            $data = array_merge($data, getCarryoverDispen($connMysql, $nik));
+        }
     }
     
     echo json_encode([
@@ -353,7 +379,7 @@ function handleGetAttendanceData($connSqlServer) {
 /**
  * Function to get absences data from SQL Server
  */
-function getAbsencesData($connSqlServer, $nik, $tanggal = false) {
+function getAbsencesData($connSqlServer, $nik, $tanggal = false, $connMysql = null) {
     $where = '';
     if ($tanggal && isset($tanggal['start']) && isset($tanggal['end'])) {
         $where = " AND ((a.validfrom between '".$tanggal['start']."' and '".$tanggal['end']."') OR (a.enddate between '".$tanggal['start']."' and '".$tanggal['end']."'))";
@@ -393,6 +419,11 @@ function getAbsencesData($connSqlServer, $nik, $tanggal = false) {
     $params = array($nik);
     $stmt = sqlsrv_query($connSqlServer, $sql, $params);
     
+    // Prepared statement untuk cek apakah 1300 ini carryover (ada di tabel transaksi MySQL)
+    $stmtCarryover = $connMysql ? $connMysql->prepare(
+        "SELECT COUNT(1) AS cnt FROM cuti_carryover_transaksi WHERE nik = ? AND tgl_mulai = ? AND tgl_selesai = ?"
+    ) : null;
+    
     $data = array();
     if ($stmt) {
         while ($row = sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC)) {
@@ -407,9 +438,25 @@ function getAbsencesData($connSqlServer, $nik, $tanggal = false) {
                 $row['created'] = $row['created']->format('Y-m-d H:i:s');
             }
             
+            // Tandai cuti khusus yang berasal dari carryover sisa cuti tahun kemarin
+            if ($row['absencetype'] === '1300' && $stmtCarryover) {
+                $tglMulai   = substr((string)$row['ValidFrom'], 0, 10);
+                $tglSelesai = substr((string)$row['EndDate'], 0, 10);
+                $stmtCarryover->bind_param('sss', $row['personnelno'], $tglMulai, $tglSelesai);
+                $stmtCarryover->execute();
+                $cntRow = $stmtCarryover->get_result()->fetch_assoc();
+                if ($cntRow && (int)$cntRow['cnt'] > 0) {
+                    $row['tipe'] = 'CUTI KHUSUS (AMBIL SISA CUTI TAHUN KEMARIN)';
+                }
+            }
+            
             $data[] = $row;
         }
         sqlsrv_free_stmt($stmt);
+    }
+    
+    if ($stmtCarryover) {
+        $stmtCarryover->close();
     }
     
     return $data;
@@ -449,6 +496,154 @@ function getTipeDispen($connSqlServer) {
     }
     
     return $data;
+}
+
+/**
+ * Function to get carryover leave (sisa cuti tahun kemarin) from MySQL
+ * Data diambil dari tabel sisa_cuti_tahun_lalu (MySQL), dikurangi transaksi yang
+ * berstatus != -1 (ditolak). Hanya dipakai dalam rentang start_date..end_date.
+ */
+function getCarryoverDispen($connMysql, $nik) {
+    if (!$connMysql) return array();
+
+    $sql = "
+        SELECT s.nik, s.nama, s.tahun, s.sisa_cuti, s.start_date, s.end_date,
+               (s.sisa_cuti - COALESCE(SUM(t.jumlah_hari), 0)) AS sisa_efektif
+        FROM sisa_cuti_tahun_lalu s
+        LEFT JOIN cuti_carryover_transaksi t
+          ON t.nik = s.nik AND t.tahun_sumber = s.tahun AND t.status != -1
+        WHERE s.nik = ?
+          AND CURDATE() BETWEEN s.start_date AND s.end_date
+          AND s.sisa_cuti > 0
+        GROUP BY s.id
+        HAVING sisa_efektif > 0
+    ";
+
+    $stmt = $connMysql->prepare($sql);
+    if (!$stmt) return array();
+    $stmt->bind_param('s', $nik);
+    $stmt->execute();
+    $result = $stmt->get_result();
+
+    $data = array();
+    while ($row = $result->fetch_assoc()) {
+        $label = 'Ambil cuti sisa tahun kemarin (Sisa = ' . $row['sisa_efektif'] . ' Hari)';
+        $data[] = array(
+            'Code'        => '9999',
+            'Nama'        => $label,
+            'Keterangan'  => $label,
+            'tahun'       => $row['tahun']
+        );
+    }
+    $stmt->close();
+
+    return $data;
+}
+
+/**
+ * Handle transaksi carryover cuti (insert pengajuan / update status).
+ *
+ * Mode:
+ *  - POST action=insert -> simpan pengajuan baru (status=0)
+ *  - POST action=update -> ubah status transaksi (status=1 approve, -1 tolak)
+ */
+function handleCarryoverTransaksi($connSqlServer, $connMysql) {
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        echo json_encode(['success' => false, 'message' => 'Method harus POST']);
+        return;
+    }
+
+    $action = isset($_POST['action']) ? trim($_POST['action']) : '';
+    $nik   = isset($_POST['nik']) ? trim($_POST['nik']) : '';
+
+    if (!$nik) {
+        echo json_encode(['success' => false, 'message' => 'Parameter nik diperlukan']);
+        return;
+    }
+
+    switch ($action) {
+        case 'insert':
+            $tahunSumber  = isset($_POST['tahun_sumber']) ? (int)$_POST['tahun_sumber'] : (date('Y') - 1);
+            $tglMulai     = isset($_POST['tgl_mulai']) ? $_POST['tgl_mulai'] : '';
+            $tglSelesai   = isset($_POST['tgl_selesai']) ? $_POST['tgl_selesai'] : '';
+            $jumlahHari   = isset($_POST['jumlah_hari']) ? (int)$_POST['jumlah_hari'] : 0;
+
+            if ($jumlahHari <= 0 || !$tglMulai || !$tglSelesai) {
+                echo json_encode(['success' => false, 'message' => 'Data transaksi tidak lengkap']);
+                return;
+            }
+
+            // Cek saldo efektif
+            $sqlCek = "
+                SELECT s.id, s.nama,
+                       (s.sisa_cuti - COALESCE(SUM(t.jumlah_hari), 0)) AS sisa_efektif
+                FROM sisa_cuti_tahun_lalu s
+                LEFT JOIN cuti_carryover_transaksi t
+                  ON t.nik = s.nik AND t.tahun_sumber = s.tahun AND t.status != -1
+                WHERE s.nik = ? AND s.tahun = ? AND CURDATE() BETWEEN s.start_date AND s.end_date
+                GROUP BY s.id
+                HAVING sisa_efektif > 0
+            ";
+            $stmtCek = $connMysql->prepare($sqlCek);
+            $stmtCek->bind_param('si', $nik, $tahunSumber);
+            $stmtCek->execute();
+            $resCek = $stmtCek->get_result();
+            $saldo = $resCek->fetch_assoc();
+            $stmtCek->close();
+
+            if (!$saldo) {
+                echo json_encode(['success' => false, 'message' => 'Saldo carryover tidak tersedia atau sudah habis']);
+                return;
+            }
+            if ($jumlahHari > $saldo['sisa_efektif']) {
+                echo json_encode(['success' => false, 'message' => 'Jumlah hari melebihi saldo carryover tersisa']);
+                return;
+            }
+
+            $nama = isset($saldo['nama']) ? $saldo['nama'] : '';
+            $sqlInsert = "
+                INSERT INTO cuti_carryover_transaksi (nik, nama, tahun_sumber, tgl_mulai, tgl_selesai, jumlah_hari, status)
+                VALUES (?, ?, ?, ?, ?, ?, 0)
+            ";
+            $stmtInsert = $connMysql->prepare($sqlInsert);
+            $stmtInsert->bind_param('ssissi', $nik, $nama, $tahunSumber, $tglMulai, $tglSelesai, $jumlahHari);
+            if ($stmtInsert->execute()) {
+                echo json_encode([
+                    'success' => true,
+                    'message' => 'Pengajuan carryover disimpan (status menunggu approve)',
+                    'id' => $stmtInsert->insert_id
+                ]);
+            } else {
+                echo json_encode(['success' => false, 'message' => 'Gagal menyimpan transaksi: ' . $connMysql->error]);
+            }
+            $stmtInsert->close();
+            break;
+
+        case 'update':
+            $idTransaksi = isset($_POST['id']) ? (int)$_POST['id'] : 0;
+            $status      = isset($_POST['status']) ? (int)$_POST['status'] : 0;
+            $alasan      = isset($_POST['alasan_ditolak']) ? trim($_POST['alasan_ditolak']) : '';
+
+            if ($idTransaksi <= 0 || !in_array($status, [1, -1], true)) {
+                echo json_encode(['success' => false, 'message' => 'Parameter update tidak valid']);
+                return;
+            }
+
+            $sqlUpdate = "UPDATE cuti_carryover_transaksi SET status = ?, alasan_ditolak = ? WHERE id = ? AND nik = ?";
+            $stmtUpdate = $connMysql->prepare($sqlUpdate);
+            $stmtUpdate->bind_param('isis', $status, $alasan, $idTransaksi, $nik);
+            if ($stmtUpdate->execute() && $stmtUpdate->affected_rows > 0) {
+                echo json_encode(['success' => true, 'message' => 'Status transaksi diperbarui']);
+            } else {
+                echo json_encode(['success' => false, 'message' => 'Transaksi tidak ditemukan untuk nik ini']);
+            }
+            $stmtUpdate->close();
+            break;
+
+        default:
+            echo json_encode(['success' => false, 'message' => 'Action tidak dikenal (insert/update)']);
+            break;
+    }
 }
 
 /**

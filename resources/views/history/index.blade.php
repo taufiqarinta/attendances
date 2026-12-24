@@ -46,7 +46,7 @@
                 <div class="p-4 sm:p-6 text-gray-900">
                     
                     <!-- Filter Section -->
-                    <div class="mb-6 hidden">
+                    <div class="mb-6">
                         <form id="filterForm" class="flex items-end gap-3">
                             <!-- Filter Tanggal Mulai -->
                             <div class="flex-1">
@@ -175,11 +175,11 @@
             });
         });
 
-        // Set default dates (bulan ini)
+        // Set default dates (awal tahun s/d akhir tahun berjalan)
         function setDefaultDates() {
             const today = new Date();
-            const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
-            const lastDay = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+            const firstDay = new Date(today.getFullYear(), 0, 1);
+            const lastDay = new Date(today.getFullYear(), 11, 31);
             
             startDateInput.value = formatDateForInput(firstDay);
             endDateInput.value = formatDateForInput(lastDay);
@@ -247,7 +247,7 @@
             try {
                 showLoading();
                 
-                const url = `${API_BASE_URL}?nik=${USER_NIK}&plant=${USER_PLANT}&_=${Date.now()}`;
+                const url = `${API_BASE_URL}?nik=${USER_NIK}&plant=${USER_PLANT}&start_date=${startDateInput.value}&end_date=${endDateInput.value}&_=${Date.now()}`;
                 
                 console.log('Fetching:', url);
                 
@@ -272,35 +272,15 @@
             }
         }
 
-        // Filter data
+        // Filter data -> minta ulang ke API dengan rentang tanggal baru
         function filterData() {
-            const start = startDateInput.value;
-            const end = endDateInput.value;
-            
-            if (!start || !end) {
-                renderTable(allData);
-                return;
-            }
-            
-            const startDateObj = new Date(start);
-            const endDateObj = new Date(end);
-            endDateObj.setHours(23, 59, 59, 999);
-            
-            const filtered = allData.filter(item => {
-                const itemDateStr = item.crtd;
-                if (!itemDateStr) return false;
-                
-                const itemDate = new Date(itemDateStr);
-                return itemDate >= startDateObj && itemDate <= endDateObj;
-            });
-            
-            renderTable(filtered);
+            loadHistoryData();
         }
 
-        // Reset filters
+        // Reset filters -> balik ke default awal s/d akhir tahun, lalu muat ulang
         function resetFilters() {
             setDefaultDates();
-            renderTable(allData);
+            loadHistoryData();
         }
 
         // Refresh data
@@ -346,6 +326,11 @@
                 return;
             }
 
+            // Destroy instance lama SEBELUM mengubah DOM, agar DataTables tidak me-restore baris lama
+            if ($.fn.DataTable.isDataTable('#historyTable')) {
+                $('#historyTable').DataTable().destroy();
+            }
+
             let html = '';
             
             data.forEach((item, index) => {
@@ -383,34 +368,32 @@
 
             tableBody.innerHTML = html;
             
-            // Initialize DataTable
-            setTimeout(() => {
-                if ($.fn.DataTable.isDataTable('#historyTable')) {
-                    $('#historyTable').DataTable().destroy();
-                }
-                
-                $('#historyTable').DataTable({
-                    order: [[2, 'desc']], // Sort by Input Date
-                    pageLength: 25,
-                    columnDefs: [
-                        { orderable: false, targets: [6, 7, 8, 9] }
-                    ],
-                    language: {
-                        search: "Cari:",
-                        lengthMenu: "Tampilkan _MENU_ data per halaman",
-                        info: "Menampilkan _START_ sampai _END_ dari _TOTAL_ data",
-                        infoEmpty: "Tidak ada data",
-                        infoFiltered: "(difilter dari _MAX_ total data)",
-                        zeroRecords: "Tidak ada data yang ditemukan",
-                        paginate: {
-                            first: "Pertama",
-                            last: "Terakhir",
-                            next: "→",
-                            previous: "←"
-                        }
+            // Initialize DataTable (destroy sudah dilakukan sebelum DOM ditulis)
+            $('#historyTable').DataTable({
+                order: [[2, 'desc']], // Sort by Input Date
+                pageLength: 25,
+                columns: [
+                    null, null, null, null, null,
+                    null, null, null, null, null
+                ],
+                columnDefs: [
+                    { orderable: false, targets: [6, 7, 8, 9] }
+                ],
+                language: {
+                    search: "Cari:",
+                    lengthMenu: "Tampilkan _MENU_ data per halaman",
+                    info: "Menampilkan _START_ sampai _END_ dari _TOTAL_ data",
+                    infoEmpty: "Tidak ada data",
+                    infoFiltered: "(difilter dari _MAX_ total data)",
+                    zeroRecords: "Tidak ada data yang ditemukan",
+                    paginate: {
+                        first: "Pertama",
+                        last: "Terakhir",
+                        next: "→",
+                        previous: "←"
                     }
-                });
-            }, 100);
+                }
+            });
         }
 
         function toSortableTimestamp(dateStr) {
@@ -426,6 +409,11 @@
 
         // Render empty table
         function renderEmptyTable() {
+            // Destroy instance lama SEBELUM mengubah DOM
+            if ($.fn.DataTable.isDataTable('#historyTable')) {
+                $('#historyTable').DataTable().destroy();
+            }
+
             tableBody.innerHTML = `
                 <tr>
                     <td colspan="10" class="px-6 py-4 text-center text-gray-500">
@@ -439,22 +427,6 @@
                 </tr>
             `;
             
-            // Initialize DataTable with empty data
-            setTimeout(() => {
-                if ($.fn.DataTable.isDataTable('#historyTable')) {
-                    $('#historyTable').DataTable().destroy();
-                }
-                
-                $('#historyTable').DataTable({
-                    pageLength: 25,
-                    language: {
-                        search: "Cari:",
-                        lengthMenu: "Tampilkan _MENU_ data per halaman",
-                        info: "Menampilkan _START_ sampai _END_ dari _TOTAL_ data",
-                        zeroRecords: "Tidak ada data"
-                    }
-                });
-            }, 100);
         }
 
         // Foto modal functions

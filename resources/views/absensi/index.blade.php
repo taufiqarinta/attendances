@@ -241,6 +241,11 @@
 
     // ===== RENDER TABLE + INIT DATATABLE =====
     function renderTable(data) {
+        // Destroy instance lama SEBELUM mengubah DOM, agar DataTables tidak me-restore baris lama
+        if ($.fn.DataTable.isDataTable('#tblabsensi')) {
+            $('#tblabsensi').DataTable().destroy();
+        }
+
         if (!data || data.length === 0) {
             // Biarkan kosong — pesan "tidak ada data" ditangani oleh DataTables (language.emptyTable)
             tableBody.innerHTML = '';
@@ -315,20 +320,15 @@
             tableBody.innerHTML = html;
         }
 
-        // Init / re-init DataTable
-        setTimeout(() => {
-            if ($.fn.DataTable.isDataTable('#tblabsensi')) {
-                $('#tblabsensi').DataTable().destroy();
+        // Init DataTable (destroy sudah dilakukan sebelum DOM ditulis)
+        $('#tblabsensi').DataTable({
+            order: [[2, 'desc']], // Sort by Tanggal & Jam descending
+            pageLength: 25,
+            language: {
+                emptyTable: "Tidak ada data ditemukan",
+                zeroRecords: "Tidak ada data yang cocok"
             }
-            $('#tblabsensi').DataTable({
-                order: [[2, 'desc']], // Sort by Tanggal & Jam descending
-                pageLength: 25,
-                language: {
-                    emptyTable: "Tidak ada data ditemukan",
-                    zeroRecords: "Tidak ada data yang cocok"
-                }
-            });
-        }, 100);
+        });
     }
 
     // ===== VERIFY =====

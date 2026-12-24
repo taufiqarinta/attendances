@@ -564,7 +564,9 @@
             if (referenceData.tipe_dispen && referenceData.tipe_dispen.length > 0) {
                 let dispenHtml = '';
                 referenceData.tipe_dispen.forEach((item, i) => {
-                    const hariText = item.Hari >= 28 ? `(${Math.round(item.Hari/30)} bulan)` : `(${item.Hari} hari)`;
+                    const hariText = item.Hari > 0
+                        ? (item.Hari >= 28 ? `(${Math.round(item.Hari/30)} bulan)` : `(${item.Hari} hari)`)
+                        : '';
                     dispenHtml += `
                         <div class="flex items-center mb-2">
                             <input type="radio" class="mr-2" name="jenisdispen" id="dispen-${i}" value="${item.Code}" required>
@@ -666,16 +668,19 @@
 
                 // Logika sesuai dengan kode PHP Anda
                 if (item.status === 0) {
-                    // Status 0, cek apakah ini cancel?
-                    if (item.reason_cancel && item.reason_cancel !== '') {
+                    // Status 0 = ditolak. Bedakan siapa yang menolak via approval/approval2.
+                    if (item.approval === 0) {
                         badgeClass = 'bg-red-500';
-                        statusText = 'Cancel';
+                        statusText = 'Ditolak Apv1';
+                    } else if (item.approval === 1 && (item.approval2 === 0 || item.approval2 === null)) {
+                        badgeClass = 'bg-red-500';
+                        statusText = 'Ditolak Apv2';
                     } else {
                         badgeClass = 'bg-red-500';
                         statusText = 'Rejected';
                     }
                 } else if (item.status === null || item.status === '') {
-                    // Status NULL atau kosong = Cancel (karena setelah update jadi null)
+                    // Status NULL atau kosong = Cancel (dari cancel_izin.php, status jadi null)
                     badgeClass = 'bg-red-500';
                     statusText = 'Cancel';
                 } else {
@@ -1040,6 +1045,21 @@
             }
         }
 
+        // Auto-isi & readonly keterangan untuk dispen carryover (code 9999)
+        function handleDispenKeterangan() {
+            const selected = $('input[name=jenisdispen]:checked').val();
+            if (selected === '9999') {
+                $('#keterangan').val('Mengambil Sisa Cuti Tahun Kemarin');
+                $('#keterangan').prop('readonly', true);
+            } else {
+                $('#keterangan').prop('readonly', false);
+            }
+        }
+
+        $(document).on('change', 'input[name=jenisdispen]', function() {
+            handleDispenKeterangan();
+        });
+
         // Type change handler
         $('#absencestype').change(function() {
             const val = $(this).val();
@@ -1067,9 +1087,11 @@
                 $('#dispencontainer').show();
                 $('input[name=jenisdispen]').prop('required', true);
                 $('#suratlabel').text('Bukti Upload');
+                handleDispenKeterangan();
             } else {
                 $('#dispencontainer').hide();
                 $('input[name=jenisdispen]').prop('checked', false).prop('required', false);
+                $('#keterangan').prop('readonly', false);
             }
             
             // CEK APAKAH INI ATTENDANCE
