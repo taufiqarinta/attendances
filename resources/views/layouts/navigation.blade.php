@@ -212,7 +212,7 @@
                             </x-dropdown>
                         </div>
                     @endif
-                    @php
+                    <!-- @php
                         $isOrientationAdmin = \App\Models\Orientation\UserAccessOrientation::where(
                             'nik',
                             session('nik'),
@@ -292,7 +292,7 @@
                     <x-nav-link :href="route('slip-gaji.view')" :active="request()->routeIs('slip-gaji.view')" class="text-white"
                         onmouseover="this.style.color='#dc2626'" onmouseout="this.style.color='white'">
                         {{ __('Slip Gaji') }}
-                    </x-nav-link>
+                    </x-nav-link> -->
 
                 </div>
 
@@ -408,7 +408,7 @@
             onmouseout="this.style.color='{{ request()->routeIs('selfreport.index') ? '#dc2626' : 'white' }}'">
             {{ __('Report') }}
         </x-responsive-nav-link>
-        <x-responsive-nav-link :href="route('orientation.index')" :active="request()->routeIs('orientation.*')"
+        <!-- <x-responsive-nav-link :href="route('orientation.index')" :active="request()->routeIs('orientation.*')"
             style="{{ request()->routeIs('orientation.*') ? 'color: #dc2626 !important; border-color: #ef4444;' : 'color: white !important;' }}"
             onmouseover="this.style.color='#dc2626'"
             onmouseout="this.style.color='{{ request()->routeIs('orientation.*') ? '#dc2626' : 'white' }}'">
@@ -465,7 +465,7 @@
             onmouseover="this.style.color='#dc2626'"
             onmouseout="this.style.color='{{ request()->routeIs('slip-gaji.view') ? '#dc2626' : 'white' }}'">
             {{ __('Slip Gaji') }}
-        </x-responsive-nav-link>
+        </x-responsive-nav-link> -->
 
         <!-- Responsive Settings Options -->
         <div class="pt-4 pb-1 border-t border-gray-200">
