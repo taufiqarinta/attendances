@@ -279,7 +279,7 @@
                         {{ __('Training') }}
                     </x-nav-link>
                     {{-- @endif --}}
-                    {{-- @if (session('comp') == '0001' && in_array(session('nik'), ['20924438', '20425679']))
+                    {{-- @if (session('comp') == '0001' && in_array(session('nik'), ['20924438', '20425679', '924577']))
                         <x-nav-link :href="route('payslip.index')" :active="request()->routeIs('payslip.index')" class="text-white"
                             onmouseover="this.style.color='#dc2626'" onmouseout="this.style.color='white'">
                             {{ __('Payslip Management') }}
@@ -289,6 +289,11 @@
                         onmouseover="this.style.color='#dc2626'" onmouseout="this.style.color='white'">
                         {{ __('Payslip') }}
                     </x-nav-link> --}}
+
+                    <x-nav-link :href="route('slip-gaji.view')" :active="request()->routeIs('slip-gaji.view')" class="text-white"
+                        onmouseover="this.style.color='#dc2626'" onmouseout="this.style.color='white'">
+                        {{ __('Slip Gaji') }}
+                    </x-nav-link>
 
                 </div>
 
@@ -440,7 +445,7 @@
             {{ __('History Approval') }}
         </x-responsive-nav-link>
 
-        @if (session('comp') == '0001' && in_array(session('nik'), ['20924438', '20425679']))
+        {{-- @if (session('comp') == '0001' && in_array(session('nik'), ['20924438', '20425679']))
             <x-responsive-nav-link :href="route('payslip.index')" :active="request()->routeIs('payslip.index')"
                 style="{{ request()->routeIs('payslip.index') ? 'color: #dc2626 !important; border-color: #ef4444;' : 'color: white !important;' }}"
                 onmouseover="this.style.color='#dc2626'"
@@ -454,6 +459,13 @@
             onmouseover="this.style.color='#dc2626'"
             onmouseout="this.style.color='{{ request()->routeIs('payslip.view') ? '#dc2626' : 'white' }}'">
             {{ __('Payslip') }}
+        </x-responsive-nav-link> --}}
+
+        <x-responsive-nav-link :href="route('slip-gaji.view')" :active="request()->routeIs('slip-gaji.view')"
+            style="{{ request()->routeIs('slip-gaji.view') ? 'color: #dc2626 !important; border-color: #ef4444;' : 'color: white !important;' }}"
+            onmouseover="this.style.color='#dc2626'"
+            onmouseout="this.style.color='{{ request()->routeIs('slip-gaji.view') ? '#dc2626' : 'white' }}'">
+            {{ __('Slip Gaji') }}
         </x-responsive-nav-link>
 
         <!-- Responsive Settings Options -->
