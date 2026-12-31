@@ -543,7 +543,7 @@
             <thead class="bg-gray-50">
                 <tr>
                     <th class="w-12 px-3 py-2.5 text-center text-xs font-semibold text-gray-600">#</th>
-                    <th class="min-w-[200px] px-3 py-2.5 text-left text-xs font-semibold text-gray-600">Kegiatan</th>
+                    <th class="w-[320px] max-w-[320px] px-3 py-2.5 text-left text-xs font-semibold text-gray-600">Kegiatan</th>
                     <th class="w-40 px-3 py-2.5 text-left text-xs font-semibold text-gray-600">Tanggal</th>
                     <th class="w-44 px-3 py-2.5 text-left text-xs font-semibold text-gray-600">Waktu</th>
                     <th class="min-w-[220px] px-3 py-2.5 text-left text-xs font-semibold text-gray-600">PIC</th>
@@ -574,7 +574,7 @@
                         <td class="px-3 py-3">
                             <div class="min-w-0">
                                 <span class="block text-sm font-medium text-gray-700" x-text="row.title"></span>
-                                <span class="block truncate text-xs text-gray-400" x-text="row.description || ''"></span>
+                                <span class="block max-w-[280px] truncate text-xs text-gray-400" :title="row.description || ''" x-text="row.description || ''"></span>
                                 <span x-show="!isRowComplete(row)"
                                     class="mt-0.5 inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
                                     Belum lengkap — isi langsung di tabel
