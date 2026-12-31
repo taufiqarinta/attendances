@@ -6,7 +6,48 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="theme-color" content="#0d6efd">
-    <script>window.HRIS_CONNECTION = '{{ session("hris_connection", "organik") }}';</script>
+    <script>
+        window.HRIS_CONNECTION = '{{ session("hris_connection", "organik") }}';
+        window.HRIS_API_BASE = '{{ App\Helpers\ApiHelper::getApiUrl('') }}';
+
+        // Interceptor global: sisipkan connection (dari session login) ke semua request API.
+        (function () {
+            const CONN = window.HRIS_CONNECTION || 'organik';
+            const BASE = (window.HRIS_API_BASE || '').replace(/\/+$/, '');
+
+            function withConnection(rawUrl) {
+                if (!BASE) return rawUrl;
+                try {
+                    const u = new URL(rawUrl, window.location.href);
+                    if (!u.href.startsWith(BASE)) return rawUrl;
+                    if (!u.searchParams.has('connection')) {
+                        u.searchParams.set('connection', CONN);
+                    }
+                    return u.toString();
+                } catch (e) {
+                    return rawUrl;
+                }
+            }
+
+            const origFetch = window.fetch;
+            if (origFetch) {
+                window.fetch = function (input, init) {
+                    if (typeof input === 'string' || input instanceof URL) {
+                        input = withConnection(input.toString());
+                    } else if (input instanceof Request) {
+                        const patched = withConnection(input.url);
+                        if (patched !== input.url) input = new Request(patched, input);
+                    }
+                    return origFetch.call(this, input, init);
+                };
+            }
+
+            const origOpen = XMLHttpRequest.prototype.open;
+            XMLHttpRequest.prototype.open = function (method, url, ...rest) {
+                return origOpen.call(this, method, withConnection(String(url)), ...rest);
+            };
+        })();
+    </script>
 
     <title>{{ config('app.name', 'Laravel') }}</title>
 

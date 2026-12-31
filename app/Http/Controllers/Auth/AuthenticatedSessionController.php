@@ -42,6 +42,10 @@ class AuthenticatedSessionController extends Controller
             $role = $data['role'] ?? $this->determineRole($data);
             $posisi = $data['posisi'] ?? $this->determinePosisi($role, $data);
 
+            // Normalisasi koneksi: hanya organik / outsourcing yang diizinkan.
+            $connection = strtolower(trim((string) ($data['connection'] ?? '')));
+            $connection = ($connection === 'outsourcing') ? 'outsourcing' : 'organik';
+
             // Regenerate dulu, lalu isi data agar key session tidak tertinggal/overwritten.
             $request->session()->regenerate();
             
@@ -62,7 +66,7 @@ class AuthenticatedSessionController extends Controller
                 'posisi' => $posisi,
                 'role' => $role,
                 'api_user_data' => $data,
-                'hris_connection' => $data['connection'] ?? 'organik'
+                'hris_connection' => $connection
             ]);
 
             // Pastikan session langsung dipersist sebelum response JSON dikirim.
@@ -120,13 +124,7 @@ class AuthenticatedSessionController extends Controller
      */
     private function getRedirectPath($role): string
     {
-        if ($role == 'admin') {
-            return '/admin/welcome';
-        } elseif ($role == 'atasan') {
-            return '/admin/welcome';
-        } else {
-            return '/dashboard';
-        }
+        return '/dashboard';
     }
 
     /**
@@ -149,7 +147,8 @@ class AuthenticatedSessionController extends Controller
             'email',
             'posisi',
             'role',
-            'api_user_data'
+            'api_user_data',
+            'hris_connection'
         ]);
         
         $request->session()->invalidate();

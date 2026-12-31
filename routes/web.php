@@ -69,7 +69,7 @@ Route::middleware(['web', 'check.api.session'])->group(function () {
     })->name('dashboard');
 
     Route::get('/admin/welcome', function () {
-        return view('admin.welcome');
+        return redirect('/dashboard');
     })->name('admin.welcome');
 
 
