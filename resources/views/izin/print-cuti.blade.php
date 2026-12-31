@@ -296,7 +296,7 @@
         .tanggal-pengajuan {
             width: 76%;
             margin: 22px auto 0 auto;
-            padding-left: 6mm;
+            padding-left: 2mm;
         }
 
         .tanggal-pengajuan-value {
@@ -305,8 +305,8 @@
             font-size: 11pt;
             border-bottom: 1px solid #000;
             color: #000;
-            padding: 2px 2px 1px 2px;
-            min-width: 155px;
+            padding: 2px 10px 1px 10px;
+            text-align: center;
             line-height: 1.3;
         }
 
