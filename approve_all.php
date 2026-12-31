@@ -53,9 +53,9 @@ if (!$connSqlServer) {
 
 // ===== KONEKSI KE MYSQL (hris_kobin) =====
 $host = "srv107.niagahoster.com";
-$username = "u1731473_taufiq";
-$password = "@Taufiq123";
-$database = "u1731473_hris_kobin_stg";
+$username = "";
+$password = "";
+$database = "";
 
 $connMysql = new mysqli($host, $username, $password, $database);
 
@@ -94,12 +94,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
     
-    // Ambil periode now
-    $periodeNow = getPeriodeNow($connSqlServer);
-    $periode = '';
-    if ($periodeNow && count($periodeNow) > 0 && isset($periodeNow[0]['Periode'])) {
-        $periode = $periodeNow[0]['Periode'];
-    }
+    // Ambil periode aktif (fallback aman, selalu 6 digit YYYYMM)
+    $periode = resolvePeriodeAktif($connSqlServer);
     
     $successCount = 0;
     $failedItems = [];
@@ -117,6 +113,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $failedItems[] = "Item ke-" . ($index + 1) . ": Data tidak lengkap";
             continue;
         }
+
+        // Normalisasi format tanggal agar tidak memicu error 241 di SQL Server
+        $startdateNorm = normalizeSqlDateTime($startdate);
+        $enddateNorm   = normalizeSqlDateTime($enddate);
+        if ($startdateNorm === null || $enddateNorm === null) {
+            $failedItems[] = "Item ke-" . ($index + 1) . " (" . $personnelno . "): format tanggal tidak valid";
+            continue;
+        }
+        $startdate = $startdateNorm;
+        $enddate   = $enddateNorm;
         
         $result = updateApproval($connSqlServer, $personnelno, $atasan, $startdate, $enddate, $periode, $isapprove, '', $tipe);
         
@@ -219,7 +225,7 @@ function updateApproval($connSqlServer, $bawahan, $atasan, $startdate, $enddate,
                     BEGIN
                         UPDATE PAAbsences SET Approval2 = 1, Approval2By = @atasan, Approval2Date = GETDATE() 
                         WHERE PersonnelNo = @bawahan AND ValidFrom = @startdate AND EndDate = @enddate
-                        EXEC spTMCreatePersonnelv2 @bawahan, @periode, 'VEL', 'step6', '0', '1'
+                        IF @periode LIKE '[0-9][0-9][0-9][0-9][0-9][0-9]' EXEC spTMCreatePersonnelv2 @bawahan, @periode, 'VEL', 'step6', '0', '1'
                     END
                     IF @isapprove = 0
                     BEGIN
@@ -260,7 +266,7 @@ function updateApproval($connSqlServer, $bawahan, $atasan, $startdate, $enddate,
                     BEGIN
                         UPDATE PAAbsences SET Approval2 = 1, Approval2By = @atasan, Approval2Date = GETDATE() 
                         WHERE PersonnelNo = @bawahan AND ValidFrom = @startdate AND EndDate = @enddate
-                        EXEC spTMCreatePersonnelv2 @bawahan, @periode, 'VEL', 'step6', '0', '1'
+                        IF @periode LIKE '[0-9][0-9][0-9][0-9][0-9][0-9]' EXEC spTMCreatePersonnelv2 @bawahan, @periode, 'VEL', 'step6', '0', '1'
                     END
                     IF @isapprove = 0
                     BEGIN
@@ -284,7 +290,7 @@ function updateApproval($connSqlServer, $bawahan, $atasan, $startdate, $enddate,
                         UPDATE PAAbsences SET Approval = 1, ApprovalBy = @atasan, ApprovalDate = GETDATE(),
                             Approval2 = 1, Approval2By = @atasan, Approval2Date = GETDATE() 
                         WHERE PersonnelNo = @bawahan AND ValidFrom = @startdate AND EndDate = @enddate
-                        EXEC spTMCreatePersonnelv2 @bawahan, @periode, 'VEL', 'step6', '0', '1'
+                        IF @periode LIKE '[0-9][0-9][0-9][0-9][0-9][0-9]' EXEC spTMCreatePersonnelv2 @bawahan, @periode, 'VEL', 'step6', '0', '1'
                     END
                     IF @isapprove = 0
                     BEGIN
@@ -315,7 +321,7 @@ function updateApproval($connSqlServer, $bawahan, $atasan, $startdate, $enddate,
                 BEGIN
                     UPDATE PAAttendances SET Approval = 1, ApprovalBy = @atasan, ApprovalDate = GETDATE() 
                     WHERE PersonnelNo = @bawahan AND ValidFrom = @startdate AND EndDate = @enddate
-                    EXEC spTMCreatePersonnelv2 @bawahan, @periode, 'VEL', 'step6', '0', '1'
+                    IF @periode LIKE '[0-9][0-9][0-9][0-9][0-9][0-9]' EXEC spTMCreatePersonnelv2 @bawahan, @periode, 'VEL', 'step6', '0', '1'
                 END
                 IF @isapprove = 0
                 BEGIN
@@ -340,6 +346,14 @@ function updateApproval($connSqlServer, $bawahan, $atasan, $startdate, $enddate,
             $carryStatus = getCarryoverStatus($connSqlServer, $bawahan, $startdate, $enddate);
             if ($carryStatus !== null) {
                 updateCarryoverStatus($connMysql, $bawahan, $startdate, $enddate, $carryStatus, $reason);
+            }
+        }
+
+        // Sinkronisasi status transaksi cuti (MySQL cuti_transaksi) untuk 1100 & 1300
+        if (in_array((string)$tipe, array('1100', '1300'), true)) {
+            $cutiStatus = getCutiTransaksiStatus($connSqlServer, $bawahan, $startdate, $enddate);
+            if ($cutiStatus !== null) {
+                updateCutiTransaksiStatus($connMysql, $bawahan, $startdate, $enddate, $cutiStatus, $reason);
             }
         }
 
@@ -412,6 +426,152 @@ function updateCarryoverStatus($connMysql, $nik, $startdate, $enddate, $status, 
     return $ok;
 }
 
+/**
+ * Ambil status aktual PAAbsences untuk transaksi cuti (MySQL cuti_transaksi).
+ * - status=0 (reject)                         -> -1
+ * - Approval=1 dan Approval2=1 (approve penuh) -> 1
+ * - selain itu                                 -> null (jangan ubah)
+ */
+function getCutiTransaksiStatus($connSqlServer, $nik, $startdate, $enddate) {
+    $sql = "
+        SELECT status, Approval, Approval2 FROM PAAbsences WITH(NOLOCK)
+        WHERE PersonnelNo = ? AND ValidFrom = ? AND EndDate = ?
+    ";
+    $stmt = sqlsrv_query($connSqlServer, $sql, array($nik, $startdate, $enddate));
+    if (!$stmt) return null;
+
+    $row = sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC);
+    sqlsrv_free_stmt($stmt);
+
+    if (!$row) return null;
+
+    if ((int)$row['status'] === 0) return -1;
+    if ((int)$row['Approval'] === 1 && (int)$row['Approval2'] === 1) return 1;
+    return null;
+}
+
+/**
+ * Update status transaksi cuti di MySQL cuti_transaksi.
+ */
+function updateCutiTransaksiStatus($connMysql, $nik, $startdate, $enddate, $status, $reason = '') {
+    if (!$connMysql) return false;
+
+    $tglMulai   = convertDateToSql($startdate);
+    $tglSelesai = convertDateToSql($enddate);
+    $status     = (int)$status;
+
+    $sql = "
+        UPDATE cuti_transaksi
+        SET status = ?, alasan_ditolak = ?
+        WHERE nik = ? AND tgl_mulai = ? AND tgl_selesai = ? AND status = 0
+        ORDER BY id DESC LIMIT 1
+    ";
+    $stmt = $connMysql->prepare($sql);
+    if (!$stmt) return false;
+    $stmt->bind_param('issss', $status, $reason, $nik, $tglMulai, $tglSelesai);
+    $ok = $stmt->execute();
+    $stmt->close();
+
+    return $ok;
+}
+
+/**
+ * Normalisasi input tanggal menjadi format SQL Server 'Y-m-d H:i:s'.
+ * Menerima: 'Y-m-d H:i:s', 'Y-m-d', 'd/m/Y', 'd/m/Y H:i:s', atau DateTime.
+ * Mengembalikan null jika format tidak valid.
+ */
+function normalizeSqlDateTime($value) {
+    if ($value === null || $value === '') return null;
+    if ($value instanceof DateTimeInterface) return $value->format('Y-m-d H:i:s');
+
+    $value = trim((string)$value);
+    if ($value === '') return null;
+
+    // Format ISO: YYYY-MM-DD atau YYYY-MM-DD HH:MM[:SS]
+    if (preg_match('/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?)?$/', $value, $m)) {
+        $y = (int)$m[1]; $mo = (int)$m[2]; $d = (int)$m[3];
+        if (!checkdate($mo, $d, $y)) return null;
+        $h  = (isset($m[4]) && $m[4] !== '') ? (int)$m[4] : 0;
+        $mi = (isset($m[5]) && $m[5] !== '') ? (int)$m[5] : 0;
+        $s  = (isset($m[6]) && $m[6] !== '') ? (int)$m[6] : 0;
+        if ($h > 23 || $mi > 59 || $s > 59) return null;
+        return sprintf('%04d-%02d-%02d %02d:%02d:%02d', $y, $mo, $d, $h, $mi, $s);
+    }
+
+    // Format lokal: DD/MM/YYYY atau DD/MM/YYYY HH:MM[:SS]
+    if (preg_match('/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/', $value, $m)) {
+        $d = (int)$m[1]; $mo = (int)$m[2]; $y = (int)$m[3];
+        if (!checkdate($mo, $d, $y)) return null;
+        $h  = (isset($m[4]) && $m[4] !== '') ? (int)$m[4] : 0;
+        $mi = (isset($m[5]) && $m[5] !== '') ? (int)$m[5] : 0;
+        $s  = (isset($m[6]) && $m[6] !== '') ? (int)$m[6] : 0;
+        if ($h > 23 || $mi > 59 || $s > 59) return null;
+        return sprintf('%04d-%02d-%02d %02d:%02d:%02d', $y, $mo, $d, $h, $mi, $s);
+    }
+
+    $ts = strtotime($value);
+    if ($ts === false) return null;
+    return date('Y-m-d H:i:s', $ts);
+}
+
+/**
+ * Normalisasi nilai periode (DateTime / 'YYYYMM' / tanggal) menjadi 'YYYYMM'.
+ * Mengembalikan null jika tidak bisa dibaca.
+ */
+function normalizePeriodeValue($value) {
+    if ($value === null) return null;
+    if ($value instanceof DateTimeInterface) return $value->format('Ym');
+
+    $value = trim((string)$value);
+    if ($value === '') return null;
+    if (preg_match('/^\d{6}$/', $value)) return $value;
+
+    $ts = strtotime($value);
+    if ($ts === false) return null;
+    return date('Ym', $ts);
+}
+
+/**
+ * Ambil periode aktif untuk dipakai spTMCreatePersonnelv2 (wajib 6 digit YYYYMM).
+ * Urutan: cutoff aktif -> field Periode -> field ed -> field vf -> cutoff terakhir -> bulan berjalan.
+ */
+function resolvePeriodeAktif($connSqlServer, $comp = '0001') {
+    $rows = getPeriodeNow($connSqlServer, $comp);
+
+    if (empty($rows)) {
+        // Fallback: cutoff terakhir yang sudah mulai (vf <= hari ini)
+        $sql = "
+            SELECT TOP 1 a.*, b.Comp, b.vf, b.ed
+            FROM TMCutoffmst a
+            LEFT JOIN TMCutoffdtl b ON a.CGroup = b.CGroup
+            WHERE b.Comp = ? AND CONVERT(VARCHAR(8), vf, 112) <= CONVERT(VARCHAR(8), GETDATE(), 112)
+            ORDER BY b.vf DESC
+        ";
+        $stmt = sqlsrv_query($connSqlServer, $sql, array($comp));
+        if ($stmt) {
+            $row = sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC);
+            sqlsrv_free_stmt($stmt);
+            if ($row) {
+                $rows = array($row);
+            }
+        }
+    }
+
+    foreach ($rows as $row) {
+        $periode = normalizePeriodeValue(isset($row['Periode']) ? $row['Periode'] : null);
+        if ($periode !== null) return $periode;
+
+        foreach (array('ed', 'ED', 'vf', 'VF') as $key) {
+            if (isset($row[$key]) && $row[$key] !== null && $row[$key] !== '') {
+                $periode = normalizePeriodeValue($row[$key]);
+                if ($periode !== null) return $periode;
+            }
+        }
+    }
+
+    return date('Ym');
+}
+
 function getPeriodeNow($connSqlServer, $comp = '0001') {
     $sql = "
         SELECT * FROM TMCutoffmst a
@@ -443,7 +603,6 @@ function getPeriodeNow($connSqlServer, $comp = '0001') {
     
     return $data;
 }
-
 function sendApprovalEmail($nik, $tipe, $startdate, $enddate) {
     // Implementasi kirim email sesuai kebutuhan
     return true;

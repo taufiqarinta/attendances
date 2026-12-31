@@ -34,9 +34,9 @@ $srvPass = '';                       // isi sesuai environment
 
 // --- Koneksi MYSQL (hris_kobin / staging) ---
 $mysqlHost = 'srv107.niagahoster.com';
-$mysqlUser = 'u1731473_taufiq';
-$mysqlPass = '@Taufiq123';
-$mysqlDb   = 'u1731473_hris_kobin_stg';
+$mysqlUser = '';
+$mysqlPass = '';
+$mysqlDb   = '';
 
 // ===================== PARSE ARGUMEN =====================
 $tahun = null;

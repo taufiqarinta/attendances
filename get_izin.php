@@ -18,14 +18,14 @@ $connection = (strtolower(trim((string)$connection)) === 'outsourcing') ? 'outso
 
 $serverMap = [
     'organik' => [
-        'host' => '192.168.80.236',
-        'user' => 'sa',
-        'pass' => 'aaBB0123',
+        'host' => '',
+        'user' => '',
+        'pass' => '',
     ],
     'outsourcing' => [
-        'host' => '192.168.80.237',
-        'user' => 'maulana',
-        'pass' => 'aaBB0123',
+        'host' => '',
+        'user' => '',
+        'pass' => '',
     ],
 ];
 $cfg = $serverMap[$connection];
@@ -54,9 +54,9 @@ if (!$connSqlServer) {
 
 // ===== KONEKSI KE MYSQL (hris_kobin) =====
 $host = "srv107.niagahoster.com";
-$username = "u1731473_taufiq";
-$password = "@Taufiq123";
-$database = "u1731473_hris_kobin_stg";
+$username = "";
+$password = "";
+$database = "";
 
 $connMysql = new mysqli($host, $username, $password, $database);
 
@@ -389,6 +389,9 @@ function getAbsencesData($connSqlServer, $nik, $tanggal = false, $connMysql = nu
         select 
             a.absencetype,
             a.personnelno,
+            d.firstname,
+            jbt.JobDesc as jabatan,
+            jbt.DeptDesc as departemen,
             a.ShortText as keterangan,
             a.validfrom as sd,
             a.enddate as ed,
@@ -400,20 +403,28 @@ function getAbsencesData($connSqlServer, $nik, $tanggal = false, $connMysql = nu
             convert(varchar(11), a.crtd, 106) as crtd,
             convert(varchar(11), a.validfrom, 106) as validfrom,
             convert(varchar(11), a.EndDate, 106) as enddate,
-            datediff(day, ValidFrom, EndDate) + 1 as timeoff,
-            isnull(fileupload, '') as fileupload,
+            datediff(day, a.ValidFrom, a.EndDate) + 1 as timeoff,
+            isnull(a.fileupload, '') as fileupload,
             a.status,
             isnull(a.approval, 0) as approval,
             isnull(a.approval2, 0) as approval2,
+            a.approvaldate as approval_date,
+            a.approval2date as approval2_date,
+            e.firstname as approval1by,
+            f.firstname as approval2by,
             a.Crtd as created,
             a.ValidFrom,
             a.EndDate,
             'ABSENCE' as usage,
             a.reason_cancel
         from PAAbsences a
+        left join PAPersonalData d on a.PersonnelNo = d.PersonnelNo and d.Status = 1
+        left join PAOrgAssignment10 jbt on jbt.PersonnelNo = d.PersonnelNo and jbt.Status = 1
+        left join PAPersonalData e on a.approvalby = e.personnelno and e.status = 1
+        left join PAPersonalData f on a.approval2by = f.personnelno and f.status = 1
         left join PAAbsencesType b on a.AbsenceType = b.Code
-        where PersonnelNo = ? and convert(varchar(8), crtd, 112) >= '20220317' $where
-        order by crtd desc
+        where a.PersonnelNo = ? and convert(varchar(8), a.crtd, 112) >= '20220317' $where
+        order by a.crtd desc
     ";
     
     $params = array($nik);
@@ -421,7 +432,15 @@ function getAbsencesData($connSqlServer, $nik, $tanggal = false, $connMysql = nu
     
     // Prepared statement untuk cek apakah 1300 ini carryover (ada di tabel transaksi MySQL)
     $stmtCarryover = $connMysql ? $connMysql->prepare(
-        "SELECT COUNT(1) AS cnt FROM cuti_carryover_transaksi WHERE nik = ? AND tgl_mulai = ? AND tgl_selesai = ?"
+        "SELECT tahun_sumber FROM cuti_carryover_transaksi WHERE nik = ? AND tgl_mulai = ? AND tgl_selesai = ? LIMIT 1"
+    ) : null;
+
+    // Prepared statement untuk ambil detail transaksi cuti (MySQL cuti_transaksi)
+    $stmtCutiTransaksi = $connMysql ? $connMysql->prepare(
+        "SELECT sisa_cuti_awal, sisa_cuti_setelah_pengajuan, tanggal_masuk_kembali, pengganti_tugas, jumlah_hari
+         FROM cuti_transaksi
+         WHERE nik = ? AND tgl_mulai = ? AND tgl_selesai = ?
+         ORDER BY id DESC LIMIT 1"
     ) : null;
     
     $data = array();
@@ -434,8 +453,20 @@ function getAbsencesData($connSqlServer, $nik, $tanggal = false, $connMysql = nu
             if (isset($row['EndDate']) && $row['EndDate'] instanceof DateTime) {
                 $row['EndDate'] = $row['EndDate']->format('Y-m-d H:i:s');
             }
+            if (isset($row['sd']) && $row['sd'] instanceof DateTime) {
+                $row['sd'] = $row['sd']->format('Y-m-d H:i:s');
+            }
+            if (isset($row['ed']) && $row['ed'] instanceof DateTime) {
+                $row['ed'] = $row['ed']->format('Y-m-d H:i:s');
+            }
             if (isset($row['created']) && $row['created'] instanceof DateTime) {
                 $row['created'] = $row['created']->format('Y-m-d H:i:s');
+            }
+            if (isset($row['approval_date']) && $row['approval_date'] instanceof DateTime) {
+                $row['approval_date'] = $row['approval_date']->format('Y-m-d H:i:s');
+            }
+            if (isset($row['approval2_date']) && $row['approval2_date'] instanceof DateTime) {
+                $row['approval2_date'] = $row['approval2_date']->format('Y-m-d H:i:s');
             }
             
             // Tandai cuti khusus yang berasal dari carryover sisa cuti tahun kemarin
@@ -445,11 +476,33 @@ function getAbsencesData($connSqlServer, $nik, $tanggal = false, $connMysql = nu
                 $stmtCarryover->bind_param('sss', $row['personnelno'], $tglMulai, $tglSelesai);
                 $stmtCarryover->execute();
                 $cntRow = $stmtCarryover->get_result()->fetch_assoc();
-                if ($cntRow && (int)$cntRow['cnt'] > 0) {
-                    $row['tipe'] = 'CUTI KHUSUS (AMBIL SISA CUTI TAHUN KEMARIN)';
+                if ($cntRow && !empty($cntRow['tahun_sumber'])) {
+                    $row['tipe'] = 'AMBIL SISA CUTI TAHUN KEMARIN (' . $cntRow['tahun_sumber'] . ')';
                 }
             }
-            
+
+            // Detail transaksi cuti dari MySQL (untuk kebutuhan PDF)
+            $row['sisa_cuti_setelah_pengajuan'] = null;
+            $row['sisa_cuti_awal'] = null;
+            $row['tanggal_masuk_kembali'] = null;
+            $row['pengganti_tugas'] = null;
+            $row['jumlah_hari'] = null;
+
+            if ($stmtCutiTransaksi) {
+                $tglMulaiCuti   = substr((string)$row['ValidFrom'], 0, 10);
+                $tglSelesaiCuti = substr((string)$row['EndDate'], 0, 10);
+                $stmtCutiTransaksi->bind_param('sss', $row['personnelno'], $tglMulaiCuti, $tglSelesaiCuti);
+                $stmtCutiTransaksi->execute();
+                $cutiRow = $stmtCutiTransaksi->get_result()->fetch_assoc();
+                if ($cutiRow) {
+                    $row['sisa_cuti_awal'] = $cutiRow['sisa_cuti_awal'];
+                    $row['sisa_cuti_setelah_pengajuan'] = $cutiRow['sisa_cuti_setelah_pengajuan'];
+                    $row['tanggal_masuk_kembali'] = $cutiRow['tanggal_masuk_kembali'];
+                    $row['pengganti_tugas'] = $cutiRow['pengganti_tugas'];
+                    $row['jumlah_hari'] = $cutiRow['jumlah_hari'];
+                }
+            }
+
             $data[] = $row;
         }
         sqlsrv_free_stmt($stmt);
@@ -457,6 +510,10 @@ function getAbsencesData($connSqlServer, $nik, $tanggal = false, $connMysql = nu
     
     if ($stmtCarryover) {
         $stmtCarryover->close();
+    }
+
+    if ($stmtCutiTransaksi) {
+        $stmtCutiTransaksi->close();
     }
     
     return $data;
@@ -527,12 +584,13 @@ function getCarryoverDispen($connMysql, $nik) {
 
     $data = array();
     while ($row = $result->fetch_assoc()) {
-        $label = 'Ambil cuti sisa tahun kemarin (Sisa = ' . $row['sisa_efektif'] . ' Hari)';
+        $label = 'AMBIL SISA CUTI TAHUN KEMARIN (' . $row['tahun'] . ') – Sisa ' . $row['sisa_efektif'] . ' hari';
         $data[] = array(
             'Code'        => '9999',
             'Nama'        => $label,
             'Keterangan'  => $label,
-            'tahun'       => $row['tahun']
+            'tahun'       => $row['tahun'],
+            'SisaEfektif' => (int)$row['sisa_efektif']
         );
     }
     $stmt->close();

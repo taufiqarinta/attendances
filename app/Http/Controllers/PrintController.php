@@ -10,4 +10,9 @@ class PrintController extends Controller
     {
         return view('izin.print');
     }
+
+    public function showPrintCutiPage()
+    {
+        return view('izin.print-cuti');
+    }
 }

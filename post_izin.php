@@ -78,9 +78,9 @@ debug_log("SQL Server Connected Successfully");
 
 // ===== KONEKSI KE MYSQL (hris_kobin) =====
 $host = "srv107.niagahoster.com";
-$username = "u1731473_taufiq";
-$password = "@Taufiq123";
-$database = "u1731473_hris_kobin_stg";
+$username = "";
+$password = "";
+$database = "";
 
 debug_log("Connecting to MySQL...");
 $connMysql = new mysqli($host, $username, $password, $database);
@@ -137,6 +137,8 @@ function handlePostAbsence($connSqlServer, $connMysql) {
     $keterangan = null;
     $sisacuti = 0;
     $laravel_file_path = '';
+    $tanggal_masuk_kembali = null;
+    $pengganti_tugas = null;
     
     if (strpos($contentType, 'application/json') !== false) {
         $inputRaw = file_get_contents('php://input');
@@ -152,6 +154,8 @@ function handlePostAbsence($connSqlServer, $connMysql) {
             $keterangan = $input['keterangan'] ?? null;
             $sisacuti = $input['sisacuti'] ?? 0;
             $laravel_file_path = $input['laravel_file_path'] ?? '';
+            $tanggal_masuk_kembali = $input['tanggal_masuk_kembali'] ?? null;
+            $pengganti_tugas = $input['pengganti_tugas'] ?? null;
         }
     } else {
         $nik = $_POST['nik'] ?? null;
@@ -163,6 +167,8 @@ function handlePostAbsence($connSqlServer, $connMysql) {
         $keterangan = $_POST['keterangan'] ?? null;
         $sisacuti = $_POST['sisacuti'] ?? 0;
         $laravel_file_path = $_POST['laravel_file_path'] ?? '';
+        $tanggal_masuk_kembali = $_POST['tanggal_masuk_kembali'] ?? null;
+        $pengganti_tugas = $_POST['pengganti_tugas'] ?? null;
     }
     
     debug_log("Absence data", [
@@ -174,7 +180,9 @@ function handlePostAbsence($connSqlServer, $connMysql) {
         'jenisdispen' => $jenisdispen,
         'keterangan' => $keterangan,
         'sisacuti' => $sisacuti,
-        'laravel_file_path' => $laravel_file_path
+        'laravel_file_path' => $laravel_file_path,
+        'tanggal_masuk_kembali' => $tanggal_masuk_kembali,
+        'pengganti_tugas' => $pengganti_tugas
     ]);
     
     // Validasi required fields
@@ -193,6 +201,24 @@ function handlePostAbsence($connSqlServer, $connMysql) {
     // Process based on absence type
     $inputValid = '';
     $fileName = '';
+    
+    // CUTI PRIBADI (1100) & CUTI KHUSUS (1300) wajib isi tanggal masuk kembali + pengganti tugas
+    $isCutiTransaksi = in_array($absencestype, array('1100', '1300'), true);
+    if ($isCutiTransaksi) {
+        $tanggal_masuk_kembali = trim((string)$tanggal_masuk_kembali);
+        $pengganti_tugas = trim((string)$pengganti_tugas);
+
+        if ($tanggal_masuk_kembali === '' || $pengganti_tugas === '') {
+            echo json_encode([
+                "success" => false,
+                "message" => "Tanggal masuk kembali dan pengganti tugas wajib diisi"
+            ]);
+            return;
+        }
+
+        // Normalisasi tanggal masuk kembali -> Y-m-d
+        $tanggal_masuk_kembali = convertDateToSql($tanggal_masuk_kembali);
+    }
     
     // Handle DISPENSASI (1300)
     if ($absencestype == '1300') {
@@ -232,7 +258,8 @@ function handlePostAbsence($connSqlServer, $connMysql) {
                 return;
             }
 
-            $keterangan = "Mengambil Sisa Cuti Tahun Kemarin";
+            $tahunLabel = $saldoCarryover['tahun'] ?? ($tahunSumber ?: (int)date('Y') - 1);
+            $keterangan = "AMBIL SISA CUTI TAHUN KEMARIN (" . $tahunLabel . ")";
         } else {
             $tipeDispenData = getTipeDispenById($connSqlServer, $jenisdispen);
 
@@ -281,6 +308,39 @@ function handlePostAbsence($connSqlServer, $connMysql) {
         $fileName = $laravel_file_path;
     }
     
+    // ===== Snapshot sisa cuti & nama SEBELUM insert =====
+    // spPAValidasiCuti40 menghitung CutiPakai dari PAAbsences (status=1) lewat fcGetJumlahCuti
+    // TANPA melihat flag approval. Jadi jika dipanggil setelah insert, cuti pending sudah
+    // ikut terpotong dan sisa_cuti_awal jadi salah (berkurang dua kali).
+    $sisaCutiAwalSnapshot = null;
+    $namaKaryawan = '';
+
+    if ($isCutiTransaksi) {
+        if ($absencestype === '1300' && $jenisdispen === '9999') {
+            // Carryover: saldo dari MySQL sisa_cuti_tahun_lalu (sudah diambil di atas)
+            if (isset($saldoCarryover['sisa_efektif'])) {
+                $sisaCutiAwalSnapshot = (int)$saldoCarryover['sisa_efektif'];
+            }
+            if (isset($saldoCarryover['nama']) && trim((string)$saldoCarryover['nama']) !== '') {
+                $namaKaryawan = trim((string)$saldoCarryover['nama']);
+            }
+        } else {
+            // Cuti pribadi / cuti khusus lain: sisa awal dari SQL Server (sebelum insert)
+            $sisaServerSebelum = getSisaCutiServer($connSqlServer, $nik, $plant, date('Y', strtotime($startdate)));
+            if (isset($sisaServerSebelum[0]['SisaCuti']) && $sisaServerSebelum[0]['SisaCuti'] !== null) {
+                $sisaCutiAwalSnapshot = (int)$sisaServerSebelum[0]['SisaCuti'];
+            }
+            if (isset($sisaServerSebelum[0]['FirstName'])) {
+                $namaKaryawan = trim((string)$sisaServerSebelum[0]['FirstName']);
+            }
+        }
+
+        // Fallback nama dari PAPersonalData
+        if ($namaKaryawan === '') {
+            $namaKaryawan = getNamaKaryawan($connSqlServer, $nik);
+        }
+    }
+
     // Insert ke SQL Server
     $inputValid = inputValidasiAbsence($connSqlServer, $nik, $startdate, $enddate, $absencestype, $plant, $keterangan);
     
@@ -292,11 +352,52 @@ function handlePostAbsence($connSqlServer, $connMysql) {
     if ($inputValid == 'ok') {
         // Jika carryover, catat pemakaian ke tabel transaksi (mengurangi saldo)
         if ($absencestype == '1300' && $jenisdispen === '9999') {
-            $tahunSumber = (int)date('Y') - 1;
+            $tahunSumberInsert = isset($saldoCarryover['tahun']) ? (int)$saldoCarryover['tahun'] : ((int)date('Y') - 1);
             $jumlahHari = (int)round((strtotime($enddate) - strtotime($startdate)) / 86400) + 1;
-            $insTrans = insertCarryoverTransaksi($connMysql, $nik, $tahunSumber, $startdate, $enddate, $jumlahHari);
+            $insTrans = insertCarryoverTransaksi($connMysql, $nik, $tahunSumberInsert, $startdate, $enddate, $jumlahHari);
             if (!$insTrans) {
                 debug_log("Gagal insert transaksi carryover");
+            }
+        }
+
+        // Simpan detail transaksi cuti ke MySQL (khusus CUTI PRIBADI 1100 & CUTI KHUSUS 1300)
+        if ($isCutiTransaksi) {
+            $jumlahHariCuti = (int)round((strtotime($enddate) - strtotime($startdate)) / 86400) + 1;
+
+            // Sisa awal memakai snapshot yang diambil SEBELUM insert (lihat di atas)
+            $sisaCutiAwal = $sisaCutiAwalSnapshot;
+
+            if ($sisaCutiAwal === null) {
+                $sisaCutiAwal = (int)$sisacuti;
+            }
+
+            $tahunSumberCuti = null;
+            if ($absencestype === '1300' && $jenisdispen === '9999') {
+                $tahunSumberCuti = isset($saldoCarryover['tahun'])
+                    ? (int)$saldoCarryover['tahun']
+                    : ((int)date('Y') - 1);
+            }
+
+            $sisaSetelahPengajuan = max(0, $sisaCutiAwal - $jumlahHariCuti);
+
+            $insCuti = insertCutiTransaksi($connMysql, array(
+                'nik' => $nik,
+                'nama' => ($namaKaryawan !== '' ? $namaKaryawan : null),
+                'absencetype' => $absencestype,
+                'jenisdispen' => $jenisdispen,
+                'tahun_sumber' => $tahunSumberCuti,
+                'tgl_mulai' => $startdate,
+                'tgl_selesai' => $enddate,
+                'jumlah_hari' => $jumlahHariCuti,
+                'sisa_cuti_awal' => $sisaCutiAwal,
+                'sisa_cuti_setelah_pengajuan' => $sisaSetelahPengajuan,
+                'tanggal_masuk_kembali' => $tanggal_masuk_kembali,
+                'pengganti_tugas' => $pengganti_tugas,
+                'keterangan' => $keterangan,
+                'status' => 0
+            ));
+            if (!$insCuti) {
+                debug_log("Gagal insert cuti_transaksi");
             }
         }
 
@@ -527,7 +628,7 @@ function getSaldoCarryover($connMysql, $nik, $tahunSumber) {
     if (!$connMysql) return null;
 
     $sql = "
-        SELECT s.id, s.nama,
+        SELECT s.id, s.nama, s.tahun,
                (s.sisa_cuti - COALESCE(SUM(t.jumlah_hari), 0)) AS sisa_efektif
         FROM sisa_cuti_tahun_lalu s
         LEFT JOIN cuti_carryover_transaksi t
@@ -566,6 +667,111 @@ function insertCarryoverTransaksi($connMysql, $nik, $tahunSumber, $tglMulai, $tg
     if (!$stmt) return false;
     $stmt->bind_param('ssissi', $nik, $nama, $tahunSumber, $tglMulai, $tglSelesai, $jumlahHari);
     $ok = $stmt->execute();
+    $stmt->close();
+
+    return $ok;
+}
+
+/**
+ * Ambil sisa cuti dari SQL Server (spPAValidasiCuti40).
+ * Mengembalikan array result set dengan kolom PersonnelNo / SisaCuti.
+ */
+function getSisaCutiServer($connSqlServer, $nik, $plant, $tahun) {
+    sqlsrv_configure("WarningsReturnAsErrors", 0);
+
+    $sql = "exec spPAValidasiCuti40 ?, ?, ?, ?";
+    $params = array('0001', $plant, $tahun, $nik);
+    $stmt = sqlsrv_query($connSqlServer, $sql, $params);
+
+    if ($stmt === false) {
+        sqlsrv_configure("WarningsReturnAsErrors", 1);
+        debug_log("getSisaCutiServer Error", sqlsrv_errors());
+        return array();
+    }
+
+    $lastResultSet = array();
+    do {
+        $rows = array();
+        while ($row = sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC)) {
+            $rows[] = $row;
+        }
+        if (!empty($rows) && isset($rows[0]['PersonnelNo'])) {
+            $lastResultSet = $rows;
+        }
+    } while (sqlsrv_next_result($stmt));
+
+    sqlsrv_free_stmt($stmt);
+    sqlsrv_configure("WarningsReturnAsErrors", 1);
+
+    return $lastResultSet;
+}
+
+/**
+ * Ambil nama karyawan dari PAPersonalData (SQL Server).
+ * Dipakai sebagai fallback saat nama tidak tersedia dari SP / saldo carryover.
+ */
+function getNamaKaryawan($connSqlServer, $nik) {
+    $sql = "SELECT TOP 1 FirstName FROM PAPersonalData WITH(NOLOCK) WHERE PersonnelNo = ? AND Status = 1";
+    $stmt = sqlsrv_query($connSqlServer, $sql, array($nik));
+
+    if ($stmt === false) {
+        debug_log("getNamaKaryawan error", sqlsrv_errors());
+        return '';
+    }
+
+    $row = sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC);
+    sqlsrv_free_stmt($stmt);
+
+    return ($row && isset($row['FirstName'])) ? trim((string)$row['FirstName']) : '';
+}
+
+/**
+ * Simpan detail transaksi cuti ke MySQL (cuti_transaksi).
+ * Dipakai untuk CUTI PRIBADI (1100) & CUTI KHUSUS (1300).
+ */
+function insertCutiTransaksi($connMysql, $data) {
+    if (!$connMysql) return false;
+
+    $sql = "
+        INSERT INTO cuti_transaksi
+            (nik, nama, absencetype, jenisdispen, tahun_sumber, tgl_mulai, tgl_selesai,
+             jumlah_hari, sisa_cuti_awal, sisa_cuti_setelah_pengajuan,
+             tanggal_masuk_kembali, pengganti_tugas, keterangan, status)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ";
+
+    $stmt = $connMysql->prepare($sql);
+    if (!$stmt) {
+        debug_log("insertCutiTransaksi prepare error", $connMysql->error);
+        return false;
+    }
+
+    $nik = $data['nik'];
+    $nama = isset($data['nama']) ? $data['nama'] : null;
+    $absencetype = $data['absencetype'];
+    $jenisdispen = $data['jenisdispen'];
+    $tahunSumber = $data['tahun_sumber'];
+    $tglMulai = $data['tgl_mulai'];
+    $tglSelesai = $data['tgl_selesai'];
+    $jumlahHari = (int)$data['jumlah_hari'];
+    $sisaAwal = (int)$data['sisa_cuti_awal'];
+    $sisaSetelah = (int)$data['sisa_cuti_setelah_pengajuan'];
+    $tglMasuk = $data['tanggal_masuk_kembali'];
+    $pengganti = $data['pengganti_tugas'];
+    $keterangan = $data['keterangan'];
+    $status = (int)$data['status'];
+
+    $stmt->bind_param(
+        'ssssissiiisssi',
+        $nik, $nama, $absencetype, $jenisdispen, $tahunSumber,
+        $tglMulai, $tglSelesai, $jumlahHari, $sisaAwal, $sisaSetelah,
+        $tglMasuk, $pengganti, $keterangan, $status
+    );
+
+    $ok = $stmt->execute();
+    if (!$ok) {
+        debug_log("insertCutiTransaksi execute error", $stmt->error);
+    }
     $stmt->close();
 
     return $ok;

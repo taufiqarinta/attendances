@@ -54,9 +54,9 @@ if (!$connSqlServer) {
 
 // ===== KONEKSI KE MYSQL (hris_kobin) =====
 $host = "srv107.niagahoster.com";
-$username = "u1731473_taufiq";
-$password = "@Taufiq123";
-$database = "u1731473_hris_kobin_stg";
+$username = "";
+$password = "";
+$database = "";
 
 $connMysql = new mysqli($host, $username, $password, $database);
 
@@ -73,7 +73,7 @@ $connMysql->set_charset("utf8");
 
 // Handle POST request untuk cancel
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    handleCancel($connSqlServer);
+    handleCancel($connSqlServer, $connMysql);
 } else {
     echo json_encode([
         "success" => false,
@@ -87,7 +87,7 @@ $connMysql->close();
 /**
  * Handle cancel request
  */
-function handleCancel($connSqlServer) {
+function handleCancel($connSqlServer, $connMysql = null) {
     // Ambil data dari POST
     $nik = isset($_POST['nik']) ? $_POST['nik'] : null;
     $startdate = isset($_POST['startdate']) ? $_POST['startdate'] : null;
@@ -117,8 +117,35 @@ function handleCancel($connSqlServer) {
     
     // Eksekusi cancel
     $result = cancelRecord($connSqlServer, $nik, $sd, $ed, $reason);
+
+    // Sinkronisasi status transaksi cuti (MySQL) bila cancel berhasil
+    if (!empty($result['success']) && $connMysql) {
+        markCutiTransaksiCancel($connMysql, $nik, $sd, $ed, $reason);
+    }
     
     echo json_encode($result);
+}
+
+/**
+ * Tandai transaksi cuti di MySQL sebagai cancel (status = -2).
+ */
+function markCutiTransaksiCancel($connMysql, $nik, $startdate, $enddate, $reason = '') {
+    $tglMulai   = substr((string)$startdate, 0, 10);
+    $tglSelesai = substr((string)$enddate, 0, 10);
+
+    $sql = "
+        UPDATE cuti_transaksi
+        SET status = -2, alasan_ditolak = ?
+        WHERE nik = ? AND tgl_mulai = ? AND tgl_selesai = ? AND status = 0
+        ORDER BY id DESC LIMIT 1
+    ";
+    $stmt = $connMysql->prepare($sql);
+    if (!$stmt) return false;
+    $stmt->bind_param('ssss', $reason, $nik, $tglMulai, $tglSelesai);
+    $ok = $stmt->execute();
+    $stmt->close();
+
+    return $ok;
 }
 
 /**

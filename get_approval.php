@@ -54,9 +54,9 @@ if (!$connSqlServer) {
 
 // ===== KONEKSI KE MYSQL (hris_kobin) =====
 $host = "srv107.niagahoster.com";
-$username = "u1731473_taufiq";
-$password = "@Taufiq123";
-$database = "u1731473_hris_kobin_stg";
+$username = "";
+$password = "";
+$database = "";
 
 $connMysql = new mysqli($host, $username, $password, $database);
 
@@ -274,11 +274,19 @@ function getApprovalDataWithDebug($connSqlServer, $nik) {
             b.ShortText as keterangan,
             b.AbsenceType as kode_tipe,
             'ABSENCE' as sumber_data,
-            b.Crtd as created_date
+            b.Crtd as created_date,
+            jabatan = jbt.JobDesc,
+            departemen = jbt.DeptDesc,
+            approval1by = e.firstname,
+            approval2by = f.firstname,
+            approval_date = b.ApprovalDate,
+            approval2_date = b.Approval2Date
         FROM PAAbsences b
         LEFT JOIN PAPersonalData d ON b.PersonnelNo = d.PersonnelNo AND d.Status = 1
         LEFT JOIN PAOrgAssignment10 jbt ON jbt.PersonnelNo = d.PersonnelNo AND jbt.Status = 1
         LEFT JOIN PAAbsencesType c ON b.AbsenceType = c.Code
+        LEFT JOIN PAPersonalData e ON b.ApprovalBy = e.PersonnelNo AND e.Status = 1
+        LEFT JOIN PAPersonalData f ON b.Approval2By = f.PersonnelNo AND f.Status = 1
         LEFT JOIN PAOrgAssignment10 jbt_apv ON jbt_apv.PersonnelNo = @nik AND jbt_apv.Status = 1
         WHERE
         (
@@ -311,11 +319,18 @@ function getApprovalDataWithDebug($connSqlServer, $nik) {
             b.ShortText as keterangan,
             b.AbsenceType as kode_tipe,
             'ATTENDANCE' as sumber_data,
-            b.Crtd as created_date
+            b.Crtd as created_date,
+            jabatan = jbt.JobDesc,
+            departemen = jbt.DeptDesc,
+            approval1by = e.firstname,
+            approval2by = CAST(NULL AS VARCHAR(100)),
+            approval_date = b.ApprovalDate,
+            approval2_date = CAST(NULL AS DATETIME)
         FROM PAAttendances b
         LEFT JOIN PAAttendancesType c ON b.AbsenceType = c.Code
         LEFT JOIN PAPersonalData d ON b.PersonnelNo = d.PersonnelNo AND d.Status = 1
         LEFT JOIN PAOrgAssignment10 jbt ON jbt.PersonnelNo = d.PersonnelNo AND jbt.Status = 1
+        LEFT JOIN PAPersonalData e ON b.ApprovalBy = e.PersonnelNo AND e.Status = 1
         LEFT JOIN PAOrgAssignment10 jbt_apv ON jbt_apv.PersonnelNo = @nik AND jbt_apv.Status = 1
         WHERE
         (
@@ -337,7 +352,15 @@ function getApprovalDataWithDebug($connSqlServer, $nik) {
     
     // Prepared statement untuk cek apakah 1300 ini carryover (ada di tabel transaksi MySQL)
     $stmtCarryover = $connMysql ? $connMysql->prepare(
-        "SELECT COUNT(1) AS cnt FROM cuti_carryover_transaksi WHERE nik = ? AND tgl_mulai = ? AND tgl_selesai = ?"
+        "SELECT tahun_sumber FROM cuti_carryover_transaksi WHERE nik = ? AND tgl_mulai = ? AND tgl_selesai = ? LIMIT 1"
+    ) : null;
+
+    // Prepared statement untuk ambil detail transaksi cuti (MySQL cuti_transaksi)
+    $stmtCutiTransaksi = $connMysql ? $connMysql->prepare(
+        "SELECT tanggal_masuk_kembali, pengganti_tugas, jumlah_hari, sisa_cuti_awal, sisa_cuti_setelah_pengajuan
+         FROM cuti_transaksi
+         WHERE nik = ? AND tgl_mulai = ? AND tgl_selesai = ?
+         ORDER BY id DESC LIMIT 1"
     ) : null;
     
     $approvalData = [];
@@ -357,8 +380,30 @@ function getApprovalDataWithDebug($connSqlServer, $nik) {
                 $stmtCarryover->bind_param('sss', $row['personnelno'], $tglMulai, $tglSelesai);
                 $stmtCarryover->execute();
                 $cntRow = $stmtCarryover->get_result()->fetch_assoc();
-                if ($cntRow && (int)$cntRow['cnt'] > 0) {
-                    $row['tipe'] = 'CUTI KHUSUS (AMBIL SISA CUTI TAHUN KEMARIN)';
+                if ($cntRow && !empty($cntRow['tahun_sumber'])) {
+                    $row['tipe'] = 'AMBIL SISA CUTI TAHUN KEMARIN (' . $cntRow['tahun_sumber'] . ')';
+                }
+            }
+
+            // Detail transaksi cuti dari MySQL (tanggal masuk kembali, pengganti tugas, sisa cuti)
+            $row['tanggal_masuk_kembali'] = null;
+            $row['pengganti_tugas'] = null;
+            $row['jumlah_hari'] = null;
+            $row['sisa_cuti_awal'] = null;
+            $row['sisa_cuti_setelah_pengajuan'] = null;
+
+            if ($stmtCutiTransaksi && $row['sumber_data'] === 'ABSENCE' && in_array((string)$row['kode_tipe'], array('1100', '1300'), true)) {
+                $tglMulaiCuti   = substr((string)$row['sd'], 0, 10);
+                $tglSelesaiCuti = substr((string)$row['ed'], 0, 10);
+                $stmtCutiTransaksi->bind_param('sss', $row['personnelno'], $tglMulaiCuti, $tglSelesaiCuti);
+                $stmtCutiTransaksi->execute();
+                $cutiRow = $stmtCutiTransaksi->get_result()->fetch_assoc();
+                if ($cutiRow) {
+                    $row['tanggal_masuk_kembali'] = $cutiRow['tanggal_masuk_kembali'];
+                    $row['pengganti_tugas'] = $cutiRow['pengganti_tugas'];
+                    $row['jumlah_hari'] = $cutiRow['jumlah_hari'];
+                    $row['sisa_cuti_awal'] = $cutiRow['sisa_cuti_awal'];
+                    $row['sisa_cuti_setelah_pengajuan'] = $cutiRow['sisa_cuti_setelah_pengajuan'];
                 }
             }
             
@@ -369,6 +414,10 @@ function getApprovalDataWithDebug($connSqlServer, $nik) {
     
     if ($stmtCarryover) {
         $stmtCarryover->close();
+    }
+
+    if ($stmtCutiTransaksi) {
+        $stmtCutiTransaksi->close();
     }
     
     $debug['approval_query_result_count'] = count($approvalData);

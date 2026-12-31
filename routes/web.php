@@ -86,6 +86,7 @@ Route::middleware(['web', 'check.api.session'])->group(function () {
     })->name('absensi.create');
     Route::post('/absensi/save-photo', [App\Http\Controllers\AttendanceController::class, 'savePhotoFromBackend'])->name('absensi.save-photo');
     Route::get('/print-page', [App\Http\Controllers\PrintController::class, 'showPrintPage'])->name('print.page');
+    Route::get('/print-cuti', [App\Http\Controllers\PrintController::class, 'showPrintCutiPage'])->name('print.cuti');
     Route::get('/storage/attendances/{year}/{month}/{filename}', [App\Http\Controllers\AttendanceController::class, 'getPhoto'])->where(['year' => '[0-9]+', 'month' => '[0-9]+'])->name('absensi.photo');
 
     Route::get('/approval', function () {

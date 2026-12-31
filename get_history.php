@@ -52,8 +52,29 @@ if (!$connSqlServer) {
     exit;
 }
 
+// ===== KONEKSI KE MYSQL (hris_kobin) =====
+$host = "srv107.niagahoster.com";
+$username = "";
+$password = "";
+$database = "";
+
+$connMysql = new mysqli($host, $username, $password, $database);
+
+if ($connMysql->connect_error) {
+    echo json_encode([
+        "success" => false,
+        "message" => "Koneksi ke MySQL gagal: " . $connMysql->connect_error
+    ]);
+    sqlsrv_close($connSqlServer);
+    exit;
+}
+
+$connMysql->set_charset("utf8");
+
 // Fungsi untuk mendapatkan approval history (persis seperti model lama)
 function getApprovalHistory($conn, $nik, $startDate = null, $endDate = null) {
+    global $connMysql;
+
     // Default date range (awal tahun s/d akhir tahun berjalan)
     if (!$startDate || !$endDate) {
         $startDate = date('Y-01-01');
@@ -88,6 +109,12 @@ function getApprovalHistory($conn, $nik, $startDate = null, $endDate = null) {
         b.ShortText,
         approval1by = e.firstname,
         approval2by = f.firstname,
+        kode_tipe = b.AbsenceType,
+        jabatan = jbt.JobDesc,
+        departemen = jbt.DeptDesc,
+        created_date = b.Crtd,
+        approval_date = b.ApprovalDate,
+        approval2_date = b.Approval2Date,
         'type' = 'absences'
     FROM PAAbsences b
     LEFT JOIN OMApprove20 jenis ON jenis.ApvType = b.AbsenceType AND jenis.apvgroup = 'SIK' AND jenis.status = 1
@@ -134,6 +161,12 @@ function getApprovalHistory($conn, $nik, $startDate = null, $endDate = null) {
         b.ShortText,
         approval1by = e.firstname,
         approval2by = '',
+        kode_tipe = b.AbsenceType,
+        jabatan = jbt.JobDesc,
+        departemen = jbt.DeptDesc,
+        created_date = b.Crtd,
+        approval_date = b.ApprovalDate,
+        approval2_date = CAST(NULL AS DATETIME),
         'type' = 'attendances'
     FROM PAAttendances b
     LEFT JOIN OMApprove20 jenis ON jenis.ApvType = b.AbsenceType AND jenis.apvgroup = 'SIK' AND jenis.status = 1
@@ -161,7 +194,54 @@ function getApprovalHistory($conn, $nik, $startDate = null, $endDate = null) {
     }
     
     $result = array();
+
+    // Prepared statement untuk cek apakah 1300 ini carryover (ada di tabel transaksi MySQL)
+    $stmtCarryover = $connMysql ? $connMysql->prepare(
+        "SELECT tahun_sumber FROM cuti_carryover_transaksi WHERE nik = ? AND tgl_mulai = ? AND tgl_selesai = ? LIMIT 1"
+    ) : null;
+
+    // Prepared statement untuk ambil detail transaksi cuti (MySQL cuti_transaksi)
+    $stmtCutiTransaksi = $connMysql ? $connMysql->prepare(
+        "SELECT tanggal_masuk_kembali, pengganti_tugas, jumlah_hari, sisa_cuti_awal, sisa_cuti_setelah_pengajuan
+         FROM cuti_transaksi
+         WHERE nik = ? AND tgl_mulai = ? AND tgl_selesai = ?
+         ORDER BY id DESC LIMIT 1"
+    ) : null;
+
     while ($row = sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC)) {
+        // Tandai cuti khusus yang berasal dari carryover sisa cuti tahun kemarin
+        if ($row['type'] === 'absences' && $row['tipe'] === 'CUTI KHUSUS' && $stmtCarryover) {
+            $tglMulai   = $row['sd'] instanceof DateTime ? $row['sd']->format('Y-m-d') : substr((string)$row['sd'], 0, 10);
+            $tglSelesai = $row['ed'] instanceof DateTime ? $row['ed']->format('Y-m-d') : substr((string)$row['ed'], 0, 10);
+            $stmtCarryover->bind_param('sss', $row['personnelno'], $tglMulai, $tglSelesai);
+            $stmtCarryover->execute();
+            $cntRow = $stmtCarryover->get_result()->fetch_assoc();
+            if ($cntRow && !empty($cntRow['tahun_sumber'])) {
+                $row['tipe'] = 'AMBIL SISA CUTI TAHUN KEMARIN (' . $cntRow['tahun_sumber'] . ')';
+            }
+        }
+
+        // Detail transaksi cuti dari MySQL (tanggal masuk kembali, pengganti tugas, sisa cuti)
+        $tanggalMasukKembali = null;
+        $penggantiTugas = null;
+        $jumlahHari = null;
+        $sisaCutiAwal = null;
+        $sisaCutiSetelahPengajuan = null;
+        if ($row['type'] === 'absences' && $stmtCutiTransaksi) {
+            $tglMulaiCuti = $row['sd'] instanceof DateTime ? $row['sd']->format('Y-m-d') : substr((string)$row['sd'], 0, 10);
+            $tglSelesaiCuti = $row['ed'] instanceof DateTime ? $row['ed']->format('Y-m-d') : substr((string)$row['ed'], 0, 10);
+            $stmtCutiTransaksi->bind_param('sss', $row['personnelno'], $tglMulaiCuti, $tglSelesaiCuti);
+            $stmtCutiTransaksi->execute();
+            $cutiRow = $stmtCutiTransaksi->get_result()->fetch_assoc();
+            if ($cutiRow) {
+                $tanggalMasukKembali = $cutiRow['tanggal_masuk_kembali'];
+                $penggantiTugas = $cutiRow['pengganti_tugas'];
+                $jumlahHari = $cutiRow['jumlah_hari'];
+                $sisaCutiAwal = $cutiRow['sisa_cuti_awal'];
+                $sisaCutiSetelahPengajuan = $cutiRow['sisa_cuti_setelah_pengajuan'];
+            }
+        }
+
         // Format status badge
         $badgeClass = '';
         $statusText = '';
@@ -210,12 +290,32 @@ function getApprovalHistory($conn, $nik, $startDate = null, $endDate = null) {
             'status_text' => $statusText,
             'sd' => $row['sd'] instanceof DateTime ? $row['sd']->format('Y-m-d') : $row['sd'],
             'ed' => $row['ed'] instanceof DateTime ? $row['ed']->format('Y-m-d') : $row['ed'],
-            'type' => $row['type']
+            'timeoff' => $row['timeoff'],
+            'type' => $row['type'],
+            'kode_tipe' => $row['kode_tipe'],
+            'jabatan' => $row['jabatan'],
+            'departemen' => $row['departemen'],
+            'created_date' => $row['created_date'] instanceof DateTime ? $row['created_date']->format('Y-m-d H:i:s') : $row['created_date'],
+            'approval_date' => $row['approval_date'] instanceof DateTime ? $row['approval_date']->format('Y-m-d H:i:s') : $row['approval_date'],
+            'approval2_date' => $row['approval2_date'] instanceof DateTime ? $row['approval2_date']->format('Y-m-d H:i:s') : $row['approval2_date'],
+            'tanggal_masuk_kembali' => $tanggalMasukKembali,
+            'pengganti_tugas' => $penggantiTugas,
+            'jumlah_hari' => $jumlahHari,
+            'sisa_cuti_awal' => $sisaCutiAwal,
+            'sisa_cuti_setelah_pengajuan' => $sisaCutiSetelahPengajuan
         );
     }
     
     sqlsrv_free_stmt($stmt);
-    
+
+    if ($stmtCarryover) {
+        $stmtCarryover->close();
+    }
+
+    if ($stmtCutiTransaksi) {
+        $stmtCutiTransaksi->close();
+    }
+
     return $result;
 }
 
@@ -271,4 +371,5 @@ if ($method === 'GET') {
 }
 
 sqlsrv_close($connSqlServer);
+$connMysql->close();
 ?>
