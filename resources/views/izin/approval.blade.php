@@ -1,30 +1,51 @@
 <x-app-layout>
-    <x-slot name="header">
-        <div class="flex justify-between items-center">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-                {{ __('Leave Approval') }}
-            </h2>
-            <div class="flex space-x-2">
-                <button onclick="refreshData()" 
-                    class="inline-flex items-center gap-2 bg-white hover:bg-gray-50 text-gray-700 font-semibold py-2 px-4 rounded-lg text-sm border border-gray-200 transition-all duration-200 shadow-sm hover:shadow-md">
-                    <svg class="w-4 h-4 refresh-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-                    </svg>
-                    Refresh
-                </button>
-            </div>
-        </div>
-    </x-slot>
-
     <script src="https://cdn.tailwindcss.com"></script>
 
-    <div class="py-12">
-        <div class="max-w-9xl mx-auto sm:px-6 lg:px-8">
-            
+    <div class="min-h-screen bg-[#F4F5F7] py-6">
+        <div class="max-w-[1440px] mx-auto px-6">
+
+            {{-- HERO --}}
+            <div class="relative overflow-hidden rounded-xl bg-gradient-to-r from-[#821313] via-[#A11616] to-[#D61E1E] shadow-lg">
+                <div class="absolute right-0 top-0 h-40 w-40 rounded-full bg-white/10"></div>
+                <div class="absolute right-24 -bottom-8 h-28 w-28 rounded-full bg-white/10"></div>
+
+                <div class="relative flex flex-col gap-4 px-6 py-5 lg:flex-row lg:items-center lg:justify-between">
+                    <div class="flex items-center gap-4">
+                        <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-white/15 backdrop-blur">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                        </div>
+                        <div>
+                            <h1 class="text-2xl font-bold text-white">Leave Approval</h1>
+                            <p class="text-sm text-red-100">Setujui atau tolak pengajuan izin &amp; cuti karyawan.</p>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <input type="hidden" id="approve_all_data" value="">
+                        <button id="btnApproveAll" disabled onclick="modalApproveAll()"
+                            class="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-[#821313] shadow-sm transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60">
+                            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                            </svg>
+                            Approve All
+                        </button>
+                        <button onclick="refreshData()"
+                            class="inline-flex items-center gap-2 rounded-xl border border-white/40 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white backdrop-blur transition hover:bg-white/20">
+                            <svg class="h-4 w-4 refresh-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                            </svg>
+                            Refresh
+                        </button>
+                    </div>
+                </div>
+            </div>
+
             <!-- Loading Overlay -->
             <div id="loadingOverlay" class="hidden fixed inset-0 bg-gray-900 bg-opacity-50 z-50 flex items-center justify-center">
                 <div class="bg-white rounded-lg p-6 flex flex-col items-center">
-                    <svg class="animate-spin h-10 w-10 text-red-500 mb-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <svg class="animate-spin h-10 w-10 text-red-700 mb-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                         <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                         <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                     </svg>
@@ -33,93 +54,134 @@
             </div>
 
             <!-- Alert Messages -->
-            <div id="alertSuccess" class="mb-4 hidden bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded relative">
+            <div id="alertSuccess" class="mt-4 hidden bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-xl text-sm">
                 <span id="successMessage"></span>
             </div>
 
-            <div id="alertError" class="mb-4 hidden bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative">
+            <div id="alertError" class="mt-4 hidden bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm">
                 <span id="errorMessage"></span>
             </div>
 
-            <!-- Approval Section -->
-            <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
-                <div class="p-4 sm:p-6 text-gray-900">
-                    
-                    <!-- Approve All Button -->
-                    <div class="mb-4 flex justify-end">
-                        <input type="hidden" id="approve_all_data" value="">
-                        <button id="btnApproveAll" disabled onclick="modalApproveAll()" 
-                            class="bg-green-600 hover:bg-green-700 disabled:bg-gray-400 text-white font-bold py-2 px-4 rounded flex items-center gap-2">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+            {{-- SUMMARY --}}
+            <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div class="rounded-xl bg-white p-4 shadow-sm">
+                    <div class="flex items-center gap-3">
+                        <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-red-50">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                             </svg>
-                            Approve All
-                        </button>
-                    </div>
-
-                    <!-- Filter Section -->
-                    <div class="mb-6 hidden">
-                        <form id="filterForm" class="flex items-end gap-3">
-                            <!-- Filter Tanggal Mulai -->
-                            <div class="flex-1">
-                                <label class="block text-sm font-medium text-gray-700 mb-1">Start Date</label>
-                                <input type="date" id="startDate" name="start_date" 
-                                    class="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
-                            </div>
-
-                            <!-- Filter Tanggal Akhir -->
-                            <div class="flex-1">
-                                <label class="block text-sm font-medium text-gray-700 mb-1">End Date</label>
-                                <input type="date" id="endDate" name="end_date" 
-                                    class="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
-                            </div>
-
-                            <!-- Tombol Aksi -->
-                            <div class="flex gap-3">
-                                <button type="submit"
-                                    class="px-4 h-10 bg-red-500 hover:bg-red-600 text-white font-semibold rounded-xl text-sm flex items-center justify-center gap-2">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2a1 1 0 01-.293.707L13 13.414V19a1 1 0 01-.553.894l-4 2A1 1 0 017 21v-7.586L3.293 6.707A1 1 0 013 6V4z"/>
-                                    </svg>
-                                    Filter
-                                </button>
-                                <button type="button" onclick="resetFilters()" 
-                                    class="px-4 h-10 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-xl text-sm flex items-center justify-center gap-2">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                                    </svg>
-                                    Reset
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-
-                    <!-- Container untuk tabel -->
-                    <div class="table-container w-full overflow-hidden">
-                        <div class="overflow-x-auto scrollbar-thin scrollbar-thumb-gray-300">
-                            <table class="w-full divide-y divide-gray-200" id="tblapproval">
-                                <thead class="bg-gray-50">
-                                    <tr>
-                                        <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Nama</th>
-                                        <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
-                                        <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Input Date</th>
-                                        <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Start Date</th>
-                                        <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">End Date</th>
-                                        <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Keterangan</th>
-                                        <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">File</th>
-                                        <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                                        <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Action</th>
-                                        <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                            <input type="checkbox" id="checkAll" class="rounded border-gray-300 text-blue-600 shadow-sm focus:border-blue-300 focus:ring focus:ring-blue-200 focus:ring-opacity-50">
-                                        </th>
-                                    </tr>
-                                </thead>
-                                <tbody id="tableBody" class="bg-white divide-y divide-gray-200">
-                                    <!-- Data akan diisi oleh JavaScript -->
-                                </tbody>
-                            </table>
+                        </div>
+                        <div>
+                            <p class="text-xs text-gray-500">Total Pengajuan</p>
+                            <h2 class="text-2xl font-bold text-gray-800 leading-none" id="statTotal">0</h2>
+                            <span class="text-xs text-gray-400">Data</span>
                         </div>
                     </div>
+                </div>
+
+                <div class="rounded-xl bg-white p-4 shadow-sm">
+                    <div class="flex items-center gap-3">
+                        <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-orange-50">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-orange-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                        </div>
+                        <div>
+                            <p class="text-xs text-gray-500">Menunggu</p>
+                            <h2 class="text-2xl font-bold text-gray-800 leading-none" id="statPending">0</h2>
+                            <span class="text-xs text-gray-400">Data</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="rounded-xl bg-white p-4 shadow-sm">
+                    <div class="flex items-center gap-3">
+                        <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-green-50">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4" />
+                            </svg>
+                        </div>
+                        <div>
+                            <p class="text-xs text-gray-500">Disetujui</p>
+                            <h2 class="text-2xl font-bold text-gray-800 leading-none" id="statApproved">0</h2>
+                            <span class="text-xs text-gray-400">Data</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filter Section (disembunyikan, perilaku lama dipertahankan) -->
+            <div class="hidden">
+                <form id="filterForm" class="flex items-end gap-3">
+                    <div class="flex-1">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Start Date</label>
+                        <input type="date" id="startDate" name="start_date"
+                            class="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                    </div>
+                    <div class="flex-1">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">End Date</label>
+                        <input type="date" id="endDate" name="end_date"
+                            class="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                    </div>
+                    <div class="flex gap-3">
+                        <button type="submit"
+                            class="px-4 h-10 bg-red-500 hover:bg-red-600 text-white font-semibold rounded-xl text-sm flex items-center justify-center gap-2">
+                            Filter
+                        </button>
+                        <button type="button" onclick="resetFilters()"
+                            class="px-4 h-10 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-xl text-sm flex items-center justify-center gap-2">
+                            Reset
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            {{-- TABLE --}}
+            <div class="mt-4 rounded-xl bg-white shadow-sm border border-gray-100 overflow-hidden">
+                <div class="flex flex-col gap-3 px-4 py-3 border-b border-gray-100 bg-gray-50/50 sm:flex-row sm:items-center sm:justify-between">
+                    <div class="flex items-center gap-3">
+                        <span class="text-sm font-medium text-gray-700">
+                            <span class="text-gray-900 font-semibold" id="tableCounter">0</span> Pengajuan
+                        </span>
+                        <span class="h-4 w-px bg-gray-300"></span>
+                        <span class="text-xs text-gray-400">Menunggu persetujuan Anda</span>
+                    </div>
+
+                    <div class="relative w-full sm:w-72">
+                        <div class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+                            </svg>
+                        </div>
+                        <input type="text" id="searchInput" placeholder="Cari nama, tipe, keterangan..."
+                            class="w-full rounded-lg border border-gray-300 bg-white pl-9 pr-3 py-2 text-sm shadow-sm focus:border-red-500 focus:ring-red-500 focus:ring-1">
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto scrollbar-thin scrollbar-thumb-gray-300">
+                    <table class="w-full" id="tblapproval">
+                        <thead class="bg-gray-50/80 border-b border-gray-100">
+                            <tr class="text-left">
+                                <th class="px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-gray-500">Nama</th>
+                                <th class="px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-gray-500">Type</th>
+                                <th class="px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-gray-500">Input Date</th>
+                                <th class="px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-gray-500">Start Date</th>
+                                <th class="px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-gray-500">End Date</th>
+                                <th class="px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-gray-500">Tanggal Masuk Kembali</th>
+                                <th class="px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-gray-500">Pengganti Tugas</th>
+                                <th class="px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-gray-500">Keterangan</th>
+                                <th class="px-4 py-2.5 text-center text-xs font-semibold uppercase tracking-wider text-gray-500">File</th>
+                                <th class="px-4 py-2.5 text-center text-xs font-semibold uppercase tracking-wider text-gray-500">Status</th>
+                                <th class="px-4 py-2.5 text-center text-xs font-semibold uppercase tracking-wider text-gray-500">Action</th>
+                                <th class="px-4 py-2.5 text-center text-xs font-semibold uppercase tracking-wider text-gray-500">
+                                    <input type="checkbox" id="checkAll" class="rounded border-gray-300 text-red-600 shadow-sm focus:border-red-300 focus:ring focus:ring-red-200 focus:ring-opacity-50">
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody id="tableBody" class="divide-y divide-gray-100 bg-white">
+                            <!-- Data akan diisi oleh JavaScript -->
+                        </tbody>
+                    </table>
                 </div>
             </div>
         </div>
@@ -146,25 +208,17 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
-    
+
     <script>
         // API Base URL
-        // const API_BASE_URL = 'https://web.kobin.co.id/api/hris/izin/get_approval.php';
-        // const API_UPDATE_URL = 'https://web.kobin.co.id/api/hris/izin/update_approval.php';
-        // const API_APPROVE_ALL_URL = 'https://web.kobin.co.id/api/hris/izin/approve_all.php';
-
         const API_BASE_URL = '{{ App\Helpers\ApiHelper::getApiUrl('izin/get_approval.php') }}';
         const API_UPDATE_URL = '{{ App\Helpers\ApiHelper::getApiUrl('izin/update_approval.php') }}';
         const API_APPROVE_ALL_URL = '{{ App\Helpers\ApiHelper::getApiUrl('izin/approve_all.php') }}';
 
-        // console.log('📡 API URL:', API_BASE_URL);
-        // console.log('📡 API URL:', API_UPDATE_URL);
-        // console.log('📡 API URL:', API_APPROVE_ALL_URL);
-        
         // Ambil NIK dari session Laravel
         const USER_NIK = '{{ session('nik') }}';
         const USER_PLANT = '{{ session('plant', 'DEFAULT') }}';
-        
+
         // State management
         let allData = [];
         let selectedItems = [];
@@ -181,6 +235,7 @@
         const checkAll = document.getElementById('checkAll');
         const btnApproveAll = document.getElementById('btnApproveAll');
         const approveAllData = document.getElementById('approve_all_data');
+        const searchInput = document.getElementById('searchInput');
 
         // Initialize
         document.addEventListener('DOMContentLoaded', function() {
@@ -188,15 +243,25 @@
                 showAlert('error', 'NIK tidak ditemukan dalam session');
                 return;
             }
-            
+
             setDefaultDates();
             loadApprovalData();
-            
+
             // Event listeners
             document.getElementById('filterForm').addEventListener('submit', function(e) {
                 e.preventDefault();
                 filterData();
             });
+
+            if (searchInput) {
+                searchInput.addEventListener('input', function() {
+                    if ($.fn.DataTable && $.fn.DataTable.isDataTable('#tblapproval')) {
+                        const dt = $('#tblapproval').DataTable();
+                        dt.search(this.value.trim()).draw();
+                        updateTableCounter(dt);
+                    }
+                });
+            }
 
             checkAll.addEventListener('change', function() {
                 const checkboxes = document.querySelectorAll('.checkbox-item');
@@ -212,7 +277,7 @@
             const today = new Date();
             const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
             const lastDay = new Date(today.getFullYear(), today.getMonth() + 1, 0);
-            
+
             startDateInput.value = formatDateForInput(firstDay);
             endDateInput.value = formatDateForInput(lastDay);
         }
@@ -229,9 +294,13 @@
         function formatAPIDate(dateStr) {
             if (!dateStr) return '-';
             try {
+                if (/^\d{4}-\d{2}-\d{2}$/.test(String(dateStr))) {
+                    const parts = String(dateStr).split('-');
+                    return `${parts[2]}/${parts[1]}/${parts[0]}`;
+                }
                 const date = new Date(dateStr);
                 if (isNaN(date.getTime())) return dateStr;
-                
+
                 const day = String(date.getDate()).padStart(2, '0');
                 const month = String(date.getMonth() + 1).padStart(2, '0');
                 const year = date.getFullYear();
@@ -265,7 +334,7 @@
                     alertError.classList.add('hidden');
                 }, 5000);
             }
-            
+
             // Also show toastr
             if (type === 'success') {
                 toastr.success(message);
@@ -278,16 +347,16 @@
         async function loadApprovalData() {
             try {
                 showLoading();
-                
+
                 const url = `${API_BASE_URL}?nik=${USER_NIK}&plant=${USER_PLANT}&_=${Date.now()}`;
-                
+
                 console.log('Fetching:', url);
-                
+
                 const response = await fetch(url);
                 const result = await response.json();
-                
+
                 console.log('API Response:', result);
-                
+
                 if (result.success) {
                     allData = result.data || [];
                     renderTable(allData);
@@ -308,24 +377,24 @@
         function filterData() {
             const start = startDateInput.value;
             const end = endDateInput.value;
-            
+
             if (!start || !end) {
                 renderTable(allData);
                 return;
             }
-            
+
             const startDateObj = new Date(start);
             const endDateObj = new Date(end);
             endDateObj.setHours(23, 59, 59, 999);
-            
+
             const filtered = allData.filter(item => {
                 const itemDateStr = item.created_date || item.crtd;
                 if (!itemDateStr) return false;
-                
+
                 const itemDate = new Date(itemDateStr);
                 return itemDate >= startDateObj && itemDate <= endDateObj;
             });
-            
+
             renderTable(filtered);
         }
 
@@ -339,7 +408,7 @@
         function refreshData() {
             const refreshIcon = document.querySelector('.refresh-icon');
             refreshIcon.classList.add('animate-spin');
-            
+
             setTimeout(() => {
                 window.location.reload();
             }, 2000);
@@ -356,6 +425,52 @@
             }
         }
 
+        // Update counter tabel sesuai baris yang tampil
+        function updateTableCounter(dt) {
+            const elCounter = document.getElementById('tableCounter');
+            if (!elCounter) return;
+            if (dt) {
+                elCounter.textContent = dt.rows({ search: 'applied' }).count();
+            }
+        }
+
+        // Reset state checkbox / approve all
+        function resetSelectionState() {
+            selectedItems = [];
+            if (approveAllData) approveAllData.value = '';
+            if (btnApproveAll) btnApproveAll.disabled = true;
+            if (checkAll) {
+                checkAll.checked = false;
+                checkAll.indeterminate = false;
+            }
+        }
+
+        // Hitung statistik ringkasan
+        function updateStatistics(data) {
+            const list = data || [];
+            const total = list.length;
+            let pending = 0;
+            let approved = 0;
+
+            list.forEach(item => {
+                const isRejected = item.status === 0;
+                const isApproved = item.approval === 1 && item.approval2 === 1;
+                if (isApproved) {
+                    approved++;
+                } else if (!isRejected) {
+                    pending++;
+                }
+            });
+
+            const elTotal = document.getElementById('statTotal');
+            const elPending = document.getElementById('statPending');
+            const elApproved = document.getElementById('statApproved');
+
+            if (elTotal) elTotal.textContent = total;
+            if (elPending) elPending.textContent = pending;
+            if (elApproved) elApproved.textContent = approved;
+        }
+
         // Render table
         function renderTable(data) {
             if (!data || data.length === 0) {
@@ -363,74 +478,132 @@
                 return;
             }
 
+            // Destroy DataTable LAMA sebelum menulis ulang tbody.
+            // destroy() mengembalikan DOM tabel ke state awal; kalau dipanggil setelah
+            // innerHTML, baris hasil filter bisa tertimpa data lama (flicker).
+            if ($.fn.DataTable && $.fn.DataTable.isDataTable('#tblapproval')) {
+                $('#tblapproval').DataTable().destroy();
+            }
+
+            resetSelectionState();
+
             let html = '';
-            
+
             data.forEach((item, index) => {
-                // Determine badge color and status text
-                let badgeClass = 'bg-gray-500';
+                // Determine badge color and status text (tema pill lembut)
+                let badgeClass = 'bg-gray-50 text-gray-700 border-gray-200';
+                let dotClass = 'bg-gray-400';
                 let statusText = 'Unknown';
                 let disableApprove = false;
 
                 if (item.status === 0) {
-                    badgeClass = 'bg-red-500';
+                    badgeClass = 'bg-red-50 text-red-700 border-red-100';
+                    dotClass = 'bg-red-500';
                     statusText = 'Rejected';
                     disableApprove = true;
                 } else {
                     if (item.approval === 0) {
-                        badgeClass = 'bg-yellow-500';
+                        badgeClass = 'bg-amber-50 text-amber-700 border-amber-100';
+                        dotClass = 'bg-amber-500';
                         statusText = 'Need Approve 1';
                     } else if (item.approval === 1 && (item.approval2 === 0 || item.approval2 === null)) {
-                        badgeClass = 'bg-yellow-500';
+                        badgeClass = 'bg-amber-50 text-amber-700 border-amber-100';
+                        dotClass = 'bg-amber-500';
                         statusText = 'Need Approve 2';
                     } else if (item.approval === 1 && item.approval2 === 1) {
-                        badgeClass = 'bg-green-500';
+                        badgeClass = 'bg-green-50 text-green-700 border-green-100';
+                        dotClass = 'bg-green-500';
                         statusText = 'Approved';
                         disableApprove = true;
                     }
                 }
-                
+
                 // File upload link
-                let fileHtml = '--';
+                let fileHtml = '<span class="text-gray-400">--</span>';
                 if (item.fileupload && item.fileupload !== '') {
                     const laravelFileUrl = `/storage/${item.fileupload}`;
-                    
-                    fileHtml = `<a href="${laravelFileUrl}" target="_blank" class="text-blue-600 hover:text-blue-800 underline">View</a>`;
+
+                    fileHtml = `<a href="${laravelFileUrl}" target="_blank" class="inline-flex items-center gap-1 rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-700 border border-blue-100 transition hover:bg-blue-100">View</a>`;
                 }
-                
+
                 // Action buttons
-                let actionHtml = '--';
+                let actionParts = [];
                 if (!disableApprove) {
-                    actionHtml = `
-                        <button class="bg-blue-500 hover:bg-blue-700 text-white px-3 py-1 rounded text-sm approve-btn" 
-                            data-personnelno="${item.personnelno}" 
-                            data-startdate="${item.sd}" 
-                            data-enddate="${item.ed}" 
-                            data-keterangan="${item.keterangan}" 
+                    actionParts.push(`
+                        <button class="rounded-lg bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-700 border border-green-100 transition hover:bg-green-100 approve-btn"
+                            data-personnelno="${item.personnelno}"
+                            data-startdate="${item.sd}"
+                            data-enddate="${item.ed}"
+                            data-keterangan="${item.keterangan}"
                             data-tipe="${item.kode_tipe}"
                             data-sumber="${item.sumber_data}">
                             Approve
                         </button>
-                    `;
+                    `);
                 }
-                
+
+                // Print button untuk CUTI PRIBADI (1100) & CUTI KHUSUS (1300)
+                const kodeTipeCuti = String(item.kode_tipe || '');
+                if (item.sumber_data === 'ABSENCE' && (kodeTipeCuti === '1100' || kodeTipeCuti === '1300')) {
+                    const sisaCutiPrint = (item.sisa_cuti_setelah_pengajuan !== null && item.sisa_cuti_setelah_pengajuan !== undefined && item.sisa_cuti_setelah_pengajuan !== '')
+                        ? item.sisa_cuti_setelah_pengajuan
+                        : item.sisa_cuti_awal;
+                    const printCutiData = encodeBase64Json({
+                        nama: item.firstname,
+                        nik: item.personnelno,
+                        jabatan: item.jabatan,
+                        departemen: item.departemen,
+                        jenis: kodeTipeCuti,
+                        jumlahHari: (item.jumlah_hari !== null && item.jumlah_hari !== undefined && item.jumlah_hari !== '') ? item.jumlah_hari : item.timeoff,
+                        tanggalMulai: item.sd,
+                        tanggalSelesai: item.ed,
+                        tanggalMasukKembali: item.tanggal_masuk_kembali,
+                        penggantiTugas: item.pengganti_tugas,
+                        sisaCuti: sisaCutiPrint,
+                        tanggalPengajuan: item.created_date || item.crtd,
+                        createdAt: item.created_date || item.crtd,
+                        diajukanOleh: item.firstname,
+                        disetujuiOleh: item.approval1by,
+                        diketahuiOleh: item.approval2by,
+                        approval1: item.approval,
+                        approval2: item.approval2,
+                        approvalDate: item.approval_date,
+                        approval2Date: item.approval2_date,
+                        status: item.status
+                    });
+                    actionParts.push(`
+                        <button class="rounded-lg bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-700 border border-amber-100 transition hover:bg-amber-100 print-btn"
+                            onclick="doPrintCuti('${printCutiData}')">
+                            Print
+                        </button>
+                    `);
+                }
+
+                let actionHtml = actionParts.length > 0
+                    ? `<div class="inline-flex flex-wrap items-center justify-center gap-1">${actionParts.join('')}</div>`
+                    : '<span class="text-gray-400">--</span>';
+
                 html += `
-                    <tr>
-                        <td class="px-4 py-3 text-center">${item.firstname || '-'}</td>
-                        <td class="px-4 py-3 text-center">${item.tipe || '-'}</td>
-                        <td class="px-4 py-3 text-center" data-order="${toSortableTimestamp(item.crtd)}">${formatAPIDate(item.crtd)}</td>
-                        <td class="px-4 py-3 text-center" data-order="${toSortableTimestamp(item.validfrom)}">${formatAPIDate(item.validfrom)}</td>
-                        <td class="px-4 py-3 text-center" data-order="${toSortableTimestamp(item.enddate)}">${formatAPIDate(item.enddate)}</td>
-                        <td class="px-4 py-3">${item.keterangan || '-'}</td>
+                    <tr class="transition hover:bg-red-50/30">
+                        <td class="px-4 py-3 text-sm font-medium text-gray-800">${item.firstname || '-'}</td>
+                        <td class="px-4 py-3 text-sm text-gray-700">${item.tipe || '-'}</td>
+                        <td class="px-4 py-3 text-sm text-gray-600 whitespace-nowrap" data-order="${toSortableTimestamp(item.crtd)}">${formatAPIDate(item.crtd)}</td>
+                        <td class="px-4 py-3 text-sm text-gray-600 whitespace-nowrap" data-order="${toSortableTimestamp(item.validfrom)}">${formatAPIDate(item.validfrom)}</td>
+                        <td class="px-4 py-3 text-sm text-gray-600 whitespace-nowrap" data-order="${toSortableTimestamp(item.enddate)}">${formatAPIDate(item.enddate)}</td>
+                        <td class="px-4 py-3 text-sm text-gray-600 whitespace-nowrap" data-order="${toSortableTimestamp(item.tanggal_masuk_kembali)}">${formatAPIDate(item.tanggal_masuk_kembali)}</td>
+                        <td class="px-4 py-3 text-sm text-gray-600">${item.pengganti_tugas || '-'}</td>
+                        <td class="px-4 py-3 text-sm text-gray-600 max-w-xs break-words">${item.keterangan || '-'}</td>
                         <td class="px-4 py-3 text-center">${fileHtml}</td>
                         <td class="px-4 py-3 text-center whitespace-nowrap">
-                            <span class="${badgeClass} text-white px-2 py-1 rounded-full text-xs whitespace-nowrap">
+                            <span class="inline-flex items-center gap-1.5 rounded-full ${badgeClass} px-2.5 py-0.5 text-xs font-medium border">
+                                <span class="h-1.5 w-1.5 rounded-full ${dotClass}"></span>
                                 ${statusText}
                             </span>
                         </td>
                         <td class="px-4 py-3 text-center">${actionHtml}</td>
                         <td class="px-4 py-3 text-center">
                             ${!disableApprove ? `
-                                <input type="checkbox" class="checkbox-item rounded border-gray-300 text-blue-600 shadow-sm focus:border-blue-300 focus:ring focus:ring-blue-200 focus:ring-opacity-50" 
+                                <input type="checkbox" class="checkbox-item rounded border-gray-300 text-red-600 shadow-sm focus:border-red-300 focus:ring focus:ring-red-200 focus:ring-opacity-50"
                                     data-personnelno="${item.personnelno}"
                                     data-startdate="${item.sd}"
                                     data-enddate="${item.ed}"
@@ -444,63 +617,62 @@
             });
 
             tableBody.innerHTML = html;
-            
-            // Re-attach event listeners
-            attachEventListeners();
-            
-            // Initialize DataTable
-            setTimeout(() => {
-                if ($.fn.DataTable.isDataTable('#tblapproval')) {
-                    $('#tblapproval').DataTable().destroy();
+
+            updateStatistics(data);
+
+            // Initialize DataTable langsung (sinkron) setelah tbody diisi
+            const dt = $('#tblapproval').DataTable({
+                order: [[2, 'desc']], // Sort by Input Date
+                pageLength: 25,
+                dom: 'rtip',
+                columnDefs: [
+                    { orderable: false, targets: [8, 9, 10, 11] }
+                ],
+                language: {
+                    info: 'Menampilkan _START_ - _END_ dari _TOTAL_ data',
+                    infoEmpty: 'Tidak ada data',
+                    paginate: { previous: 'Sebelumnya', next: 'Berikutnya' }
                 }
-                
-                $('#tblapproval').DataTable({
-                    order: [[2, 'desc']], // Sort by Input Date
-                    pageLength: 25,
-                    columnDefs: [
-                        { orderable: false, targets: [6, 7, 8, 9] }
-                    ]
-                });
-            }, 100);
+            });
+
+            // Terapkan pencarian yang sedang aktif
+            const searchTerm = searchInput ? searchInput.value.trim() : '';
+            if (searchTerm) {
+                dt.search(searchTerm).draw();
+            }
+
+            updateTableCounter(dt);
+
+            // Re-attach event listeners setelah DOM final
+            attachEventListeners();
         }
 
         // Render empty table
         function renderEmptyTable() {
-            // Buat baris dengan jumlah kolom yang sesuai (10 kolom)
-            let emptyRow = '<tr>';
-            for (let i = 0; i < 10; i++) { // Loop sebanyak 10 kali (jumlah kolom)
-                emptyRow += '<td class="px-6 py-4 text-center text-gray-500"></td>';
+            // Destroy instance lama SEBELUM mengubah DOM
+            if ($.fn.DataTable && $.fn.DataTable.isDataTable('#tblapproval')) {
+                $('#tblapproval').DataTable().destroy();
             }
-            emptyRow += '</tr>';
-            
-            // Kemudian timpa dengan pesan "Tidak ada data" yang menggunakan colspan
-            // tapi pastikan DataTables sudah selesai inisialisasi
-            tableBody.innerHTML = emptyRow;
-            
-            // Inisialisasi DataTable dengan data kosong
-            setTimeout(() => {
-                if ($.fn.DataTable.isDataTable('#tblapproval')) {
-                    $('#tblapproval').DataTable().destroy();
-                }
-                
-                $('#tblapproval').DataTable({
-                    pageLength: 25
-                });
-                
-                // Setelah DataTable terinisialisasi, baru tampilkan pesan colspan
-                $('#tblapproval tbody').html(`
-                    <tr>
-                        <td colspan="10" class="px-6 py-4 text-center text-gray-500">
-                            <div class="flex flex-col items-center justify-center py-8">
-                                <svg class="w-12 h-12 text-gray-400 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"></path>
-                                </svg>
-                                <span>Tidak ada data ditemukan</span>
-                            </div>
-                        </td>
-                    </tr>
-                `);
-            }, 100);
+
+            resetSelectionState();
+            updateStatistics([]);
+
+            tableBody.innerHTML = `
+                <tr>
+                    <td colspan="12" class="px-4 py-12 text-center text-gray-500">
+                        <div class="flex flex-col items-center justify-center">
+                            <svg class="h-16 w-16 mx-auto text-gray-300 mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"></path>
+                            </svg>
+                            <p class="text-sm text-gray-500">Tidak ada data ditemukan</p>
+                            <p class="text-xs text-gray-400 mt-1">Belum ada pengajuan yang menunggu persetujuan</p>
+                        </div>
+                    </td>
+                </tr>
+            `;
+
+            const elCounter = document.getElementById('tableCounter');
+            if (elCounter) elCounter.textContent = '0';
         }
 
         // Attach event listeners to buttons
@@ -530,7 +702,7 @@
         function updateSelectedItems() {
             selectedItems = [];
             const checkboxes = document.querySelectorAll('.checkbox-item:checked');
-            
+
             checkboxes.forEach(cb => {
                 selectedItems.push({
                     nik: cb.dataset.personnelno,
@@ -542,24 +714,27 @@
                     isapprove: 1
                 });
             });
-            
+
             // Update hidden input
             approveAllData.value = JSON.stringify(selectedItems);
-            
+
             // Enable/disable approve all button
             if (selectedItems.length > 0) {
                 btnApproveAll.disabled = false;
             } else {
                 btnApproveAll.disabled = true;
             }
-            
+
             // Update check all
             const totalCheckboxes = document.querySelectorAll('.checkbox-item').length;
             const checkedCheckboxes = checkboxes.length;
-            
+
             if (totalCheckboxes > 0) {
                 checkAll.checked = totalCheckboxes === checkedCheckboxes;
                 checkAll.indeterminate = checkedCheckboxes > 0 && checkedCheckboxes < totalCheckboxes;
+            } else {
+                checkAll.checked = false;
+                checkAll.indeterminate = false;
             }
         }
 
@@ -618,7 +793,7 @@
         async function submitApproval(data, isapprove) {
             try {
                 showLoading();
-                
+
                 const formData = new FormData();
                 formData.append('personnelno', data.personnelno);
                 formData.append('atasan', USER_NIK);
@@ -626,20 +801,20 @@
                 formData.append('enddate', data.enddate);
                 formData.append('tipe', data.tipe);
                 formData.append('isapprove', isapprove);
-                
+
                 if (data.reason) {
                     formData.append('reason', data.reason);
                 }
-                
+
                 const response = await fetch(API_UPDATE_URL, {
                     method: 'POST',
                     body: formData
                 });
-                
+
                 const result = await response.json();
-                
+
                 hideLoading();
-                
+
                 if (result.success) {
                     Swal.fire({
                         icon: 'success',
@@ -648,7 +823,7 @@
                         timer: 1500,
                         showConfirmButton: false
                     });
-                    
+
                     setTimeout(() => {
                         window.location.reload();
                     }, 1500);
@@ -659,7 +834,7 @@
                         text: result.message || 'Terjadi kesalahan'
                     });
                 }
-                
+
             } catch (error) {
                 hideLoading();
                 console.error('Error:', error);
@@ -681,7 +856,7 @@
                 });
                 return;
             }
-            
+
             Swal.fire({
                 title: 'Konfirmasi Approve All',
                 text: `Apakah Anda yakin untuk approve ${selectedItems.length} data yang dipilih?`,
@@ -701,20 +876,20 @@
         async function submitApproveAll() {
             try {
                 showLoading();
-                
+
                 const formData = new FormData();
                 formData.append('bulk_data', approveAllData.value);
                 formData.append('atasan', USER_NIK);
-                
+
                 const response = await fetch(API_APPROVE_ALL_URL, {
                     method: 'POST',
                     body: formData
                 });
-                
+
                 const result = await response.json();
-                
+
                 hideLoading();
-                
+
                 if (result.success) {
                     Swal.fire({
                         icon: 'success',
@@ -723,7 +898,7 @@
                         timer: 1500,
                         showConfirmButton: false
                     });
-                    
+
                     setTimeout(() => {
                         window.location.reload();
                     }, 1500);
@@ -734,7 +909,7 @@
                         text: result.message || 'Terjadi kesalahan'
                     });
                 }
-                
+
             } catch (error) {
                 hideLoading();
                 console.error('Error:', error);
@@ -742,6 +917,27 @@
                     icon: 'error',
                     title: 'Error!',
                     text: 'Gagal menghubungi server: ' + error.message
+                });
+            }
+        }
+
+        // Encode objek ke base64 yang aman untuk Unicode
+        function encodeBase64Json(obj) {
+            const json = JSON.stringify(obj);
+            return btoa(unescape(encodeURIComponent(json)));
+        }
+
+        // Print function (cuti pribadi 1100 / cuti khusus 1300)
+        function doPrintCuti(encodedData) {
+            try {
+                const printUrl = `/print-cuti?data=${encodeURIComponent(encodedData)}`;
+                window.open(printUrl, '_blank');
+            } catch (e) {
+                console.error('Error encoding print data:', e);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error!',
+                    text: 'Gagal memproses data print cuti'
                 });
             }
         }
@@ -760,91 +956,64 @@
     </script>
 
     <style>
-        /* DataTables Custom Styling */
+        /* ===== DataTables shell ===== */
         .dataTables_wrapper {
-            padding: 1rem !important;
+            padding: 0 1rem 1rem !important;
             width: 100% !important;
             box-sizing: border-box !important;
         }
 
         .dataTables_length,
-        .dataTables_filter,
-        .dataTables_info,
-        .dataTables_paginate {
-            margin: 0.75rem 0.5rem !important;
-        }
-
-        .dataTables_length label,
-        .dataTables_filter label {
-            display: flex !important;
-            align-items: center !important;
-            gap: 0.5rem !important;
-            font-weight: 500 !important;
-            color: #374151 !important;
-        }
-
-        .dataTables_length select {
-            width: auto !important;
-            min-width: 60px !important;
-            padding: 0.375rem 1.5rem 0.375rem 0.5rem !important;
-            border: 1px solid #d1d5db !important;
-            border-radius: 0.375rem !important;
-            background-color: white !important;
-            cursor: pointer !important;
-        }
-
-        .dataTables_filter input {
-            width: 200px !important;
-            padding: 0.375rem 0.75rem !important;
-            border: 1px solid #d1d5db !important;
-            border-radius: 0.375rem !important;
-            outline: none !important;
-        }
-
-        .dataTables_filter input:focus {
-            border-color: #3b82f6 !important;
-            ring: 2px solid #3b82f6 !important;
+        .dataTables_filter {
+            display: none !important; /* pakai toolbar sendiri */
         }
 
         .dataTables_info {
+            margin: 0.75rem 0.25rem !important;
             color: #6b7280 !important;
-            font-size: 0.875rem !important;
+            font-size: 0.8rem !important;
         }
 
         .dataTables_paginate {
+            margin: 0.75rem 0.25rem !important;
             display: flex !important;
             gap: 0.25rem !important;
+            flex-wrap: wrap !important;
+            justify-content: flex-end !important;
         }
 
         .dataTables_paginate .paginate_button {
-            padding: 0.375rem 0.75rem !important;
-            border: 1px solid #d1d5db !important;
-            border-radius: 0.375rem !important;
-            background: white !important;
+            padding: 0.375rem 0.7rem !important;
+            border: 1px solid #e5e7eb !important;
+            border-radius: 0.6rem !important;
+            background: #fff !important;
             color: #374151 !important;
             cursor: pointer !important;
-            font-size: 0.875rem !important;
-            transition: all 0.2s !important;
+            font-size: 0.8rem !important;
+            font-weight: 600 !important;
+            transition: all 0.15s !important;
         }
 
-        .dataTables_paginate .paginate_button:hover {
-            background: #f3f4f6 !important;
-            border-color: #9ca3af !important;
+        .dataTables_paginate .paginate_button:hover:not(.disabled):not(.current) {
+            background: #fef2f2 !important;
+            border-color: #fca5a5 !important;
+            color: #821313 !important;
         }
 
         .dataTables_paginate .paginate_button.current {
-            background: #3b82f6 !important;
-            border-color: #3b82f6 !important;
-            color: white !important;
+            background: #821313 !important;
+            border-color: #821313 !important;
+            color: #fff !important;
+            box-shadow: 0 2px 6px rgba(130, 19, 19, 0.25) !important;
         }
 
         .dataTables_paginate .paginate_button.disabled {
-            opacity: 0.5 !important;
+            opacity: 0.45 !important;
             cursor: not-allowed !important;
             pointer-events: none !important;
         }
 
-        /* Table Styling */
+        /* ===== Tabel ===== */
         #tblapproval {
             width: 100% !important;
             border-collapse: separate !important;
@@ -853,83 +1022,73 @@
 
         #tblapproval thead th {
             background-color: #f9fafb !important;
-            font-weight: 600 !important;
-            font-size: 0.75rem !important;
-            text-transform: uppercase !important;
-            letter-spacing: 0.05em !important;
             color: #6b7280 !important;
-            border-bottom: 2px solid #e5e7eb !important;
-            white-space: nowrap !important;
+            font-size: 0.68rem !important;
+            font-weight: 700 !important;
+            letter-spacing: 0.06em !important;
+            text-transform: uppercase !important;
+            padding: 12px 16px !important;
+            border-bottom: 1px solid #f1f5f9 !important;
+            white-space: nowrap;
         }
 
         #tblapproval tbody td {
-            padding: 0.75rem 0.5rem !important;
+            border-bottom: 1px solid #f1f5f9 !important;
             vertical-align: middle !important;
-            border-bottom: 1px solid #e5e7eb !important;
-            font-size: 0.875rem !important;
         }
 
         #tblapproval tbody tr:hover {
-            background-color: #f9fafb !important;
+            background-color: #fef2f2 !important;
         }
 
-        /* Status Badge Styling */
-        .bg-yellow-500 { background-color: #f59e0b; }
-        .bg-green-500 { background-color: #10b981; }
-        .bg-red-500 { background-color: #ef4444; }
-        .bg-gray-500 { background-color: #6b7280; }
+        #tblapproval tbody tr:last-child td {
+            border-bottom: none !important;
+        }
 
-        /* Scrollbar Styling */
+        /* Sort arrow DataTables */
+        #tblapproval thead th.sorting:after,
+        #tblapproval thead th.sorting_asc:after,
+        #tblapproval thead th.sorting_desc:after {
+            color: #9ca3af !important;
+            opacity: 0.8 !important;
+        }
+
+        /* ===== Scrollbar ===== */
         .scrollbar-thin::-webkit-scrollbar {
-            height: 8px !important;
-            width: 8px !important;
+            height: 8px;
+            width: 8px;
         }
 
         .scrollbar-thin::-webkit-scrollbar-track {
-            background: #f1f1f1 !important;
-            border-radius: 4px !important;
+            background: #f1f1f1;
+            border-radius: 4px;
         }
 
         .scrollbar-thin::-webkit-scrollbar-thumb {
-            background: #c1c1c1 !important;
-            border-radius: 4px !important;
+            background: #c1c1c1;
+            border-radius: 4px;
         }
 
         .scrollbar-thin::-webkit-scrollbar-thumb:hover {
-            background: #a1a1a1 !important;
+            background: #a1a1a1;
         }
 
-        /* Responsive adjustments */
-        @media (max-width: 1024px) {
-            .dataTables_filter input {
-                width: 150px !important;
-            }
-            
-            #tblapproval tbody td {
-                padding: 0.5rem 0.25rem !important;
-                font-size: 0.75rem !important;
-            }
+        /* ===== Input toolbar ===== */
+        #searchInput {
+            padding-left: 2.5rem !important;
         }
 
-        @media (max-width: 768px) {
-            .dataTables_length {
-                float: left !important;
-                width: 100% !important;
-                margin-bottom: 0.5rem !important;
-            }
-            
-            .dataTables_filter {
-                float: left !important;
-                width: 100% !important;
-                margin-bottom: 0.5rem !important;
-            }
-            
-            .dataTables_filter input {
-                width: 100% !important;
-            }
+        #searchInput:focus {
+            border-color: #dc2626 !important;
+            outline: none !important;
+            box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.15) !important;
         }
 
-        /* Animation */
+        /* ===== Modal ===== */
+        #fotoModal.flex {
+            display: flex;
+        }
+
         @keyframes spin {
             from { transform: rotate(0deg); }
             to { transform: rotate(360deg); }
@@ -938,15 +1097,16 @@
         .animate-spin {
             animation: spin 1s linear infinite;
         }
-        
-        /* Modal styles */
-        #fotoModal.flex {
-            display: flex;
-        }
-        
-        button:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
+
+        @media (max-width: 768px) {
+            #tblapproval tbody td {
+                padding: 0.5rem 0.5rem !important;
+                font-size: 0.75rem !important;
+            }
+
+            .dataTables_paginate {
+                justify-content: center !important;
+            }
         }
     </style>
 </x-app-layout>

@@ -186,7 +186,6 @@
                     </div>
                     
                     @if (session('comp') == '0001' && session('nik') == '924330')
-
                         <div class="hidden sm:flex sm:items-center sm:ms-10 granitfiesta">
                             <x-dropdown align="right" width="48">
                                 <x-slot name="trigger">
